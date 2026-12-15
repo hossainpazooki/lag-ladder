@@ -554,7 +554,7 @@ floor.
 
 **Where it runs (R-C7).** One RunPod sitting, secure A100-SXM4-80GB, under the GPU protocol and the Part-C
 runbook: training ≈ 1 h (no vLLM), 330 dumps ≈ 30 min, distances ≈ 10 min, the reader run ≈ 2 h (6 readers × 40
-control jobs + 12 rungs × 10 sequence-texts ≈ 420 jobs). Budget ≈ $7, watchdog with both ceilings set. Artefacts:
+control jobs + 12 rungs × 10 sequence-texts ≈ 420 jobs). Watchdog with both ceilings set. Artefacts:
 the results tar, the dumps' manifests, seven kept checkpoints with provenance (sha256 of the safetensors), 32
 distance files; dumps and kept weights go to the private dataset as 0008's did. Nothing from the trainer's logs
 enters the ledger except the per-step reward mean, descriptively, so a reader can see the policy moved.
@@ -783,8 +783,8 @@ against the snapshot: `rel_delta_all` 0 with all tensors compared — bf16 → f
 logged, OOM aborts the sitting (H200 on a second attempt), otherwise the run proceeds and its step-0 digest must equal the
 smoke's; a floor over 1e-4 halts the reader run (0014); a step-1 distance under 1e-6 stops the sitting.
 
-**Where it runs (R-F7).** One sitting per family under the GPU protocol on an A100-SXM4-80GB, watchdog `--sitting-max 25
---kill 30` with the TTL set to the expected wall plus one hour, explicit; the pod script pushes the results tar and manifest to
+**Where it runs (R-F7).** One sitting per family under the GPU protocol on an A100-SXM4-80GB, watchdog with both ceilings set
+and the TTL set to the expected wall plus one hour, explicit; the pod script pushes the results tar and manifest to
 the private dataset as its last step and the watchdog closes the pod; the morning pull comes from the Hub verified against the
 manifest. Costs ASSUMED until the smoke times a step (0017's A100 sitting ≈ 4 h; a 3B model's dumps are about twice the work).
 Backups under `ownrun-llama3.2-3b/` and `ownrun-smollm3-3b/` with manifests (R-C7); Llama 3.2 Community License: fine-tuned
@@ -812,7 +812,7 @@ Qwen cells ran under a template, these under plain text); anything about `agenti
 | R-F4 | texts corpus + on-path + rollout, same ten prompt indices; `agentic` deferred |
 | R-F5 | seal clauses (i)–(iv) above, every clause read by the summarizer; (iv) Llama only; comparisons to Qwen descriptive |
 | R-F6 | halting: step-0 weights equal to the snapshot, the two-step smoke as the sitting's first stage (memory probe), floor, step-1 distance |
-| R-F7 | A100-80GB, caps $25/$30, TTL = expected wall + 1 h, the pod uploads last and the watchdog closes; H200 only on OOM |
+| R-F7 | A100-80GB, both caps set, TTL = expected wall + 1 h, the pod uploads last and the watchdog closes; H200 only on OOM |
 | R-F8 | SmolLM3 pair target: decided by the check's run — REFUSED, so the identity pair |
 | R-F9 | the pod's token carries Llama-3.1-8B access; the first dump exercises the fetch; no identity pair for Llama |
 | R-F10 | the SmolLM3 pair is named `smollm3-3b-base` |
@@ -907,7 +907,7 @@ nothing. Descriptive, not sealed: Δ at every g; FRESH accuracy; the first-`####
 flip rate at g ∈ {2, …, 16} and its growth against (B1)'s; the no-answer and cap rates per arm; NEAR against FAR.
 
 **Where it runs; cost (estimate, not a record).** One A40 sitting under the GPU protocol: 1,319 × 6 × 4 ≈ 31.7k greedy
-generations of ≤ 256 tokens plus the cache forwards, batched; 3–5 h, $2–3; the probe first (it also sizes the TTL). Step 0
+generations of ≤ 256 tokens plus the cache forwards, batched; 3–5 h; the probe first (it also sizes the TTL). Step 0
 and the kept weights from the private dataset; the step-0 dump of the rollout prompts for the equivalence control.
 Records: per (g, arm) a JSONL (`task-record-v2`) of {index, prompt_len, answer (None when no number is extractable),
 the first-`####` answer, reached_cap, gold, correct, completion sha256 and the decoded completion text, first divergence
@@ -1045,16 +1045,16 @@ informing the clause. Descriptive, not sealed: the ratio FULL / (MLA + KDA) per 
 (B1) on log relative norm per arm against §13's x² (0015); Instruct → Base on all arms; the bf16 floor against the
 float16 floors of record; the (B1) on the `agentic` text if run.
 
-**Where it runs; cost (estimates of 2026-10-22; nothing measured).** One H200 NVL 143 GB (RunPod secure, $3.79/h on
-2026-10-22; re-read on the day), ≈ 500 GB volume (two 96 GB checkpoints, one 192 GB float32 perturbed anchor, dumps;
+**Where it runs; cost (estimates of 2026-10-22; nothing measured).** One H200 NVL 143 GB (RunPod secure; the price
+re-read on the day), ≈ 500 GB volume (two 96 GB checkpoints, one 192 GB float32 perturbed anchor, dumps;
 R-K8); two A100-80GB
 with `device_map` the fallback. Probe (R-K5, the 0015 pattern, outside `results/`, halting order fixed): install
 (torch for the host driver, `fla-core` pinned, flash-attn — the model forces it and the wheel is the named risk; no wheel
 in 20 min stops the probe, since falling back to sdpa changes the MLA kernel and is a design change) → load → tokenizer
 byte-identity → shape asserts → floor and dump equivalence → identity → one inject per arm on two sequences →
 timing (prefill, cached continuation, dump write) → the backbone check of R-K8 (one float32 rung at 1e-2, reloaded in
-bf16, its measured distance and one FRESH forward, or the backbone is out). Spend (R-K7): probe cap $15, run cap $40,
-campaign cap $55; the watchdog line written into the runbook with the day's price. Probe 2–3 h ≈ $10; run 6–8 h, $25–30 (4 arms ×
+bf16, its measured distance and one FRESH forward, or the backbone is out). Spend (R-K7): a probe cap, a run cap and a
+campaign cap; the watchdog line written into the runbook with the day's price. Probe 2–3 h; run 6–8 h (4 arms ×
 50 sequences × 8 rungs ≈ 2,000 cached forwards plus controls, per-rung perturb-write-dump-prune, two Hub downloads).
 Records: one `hybrid-dump-v1` directory per (model, sequence, prefix) — `meta.json` with per-file sha256,
 `mla_layerNN.npz` K/V, `kda_layerNN.npz` recurrent + conv_q/k/v — and reader reports keeping the reader-report keys plus
@@ -1087,8 +1087,8 @@ nothing about float16 or float32 for this model (bf16 is the registered dtype an
 beyond one hybrid model at one scale and one prefix length; nothing until the probe's floor is read — a floor above
 1e-4 closes this section as UNEVALUABLE at HOLDS_B, and that is a result the record keeps.
 
-**Probe outcome (2026-10-22, one H200 SXM sitting under the probe cap; records in the private evidence folder
-`2026-10-22-pod-kimi-probe/`, tar sha256 2b474698…677e9, every number below recomputed at home from its `report.json`).**
+**Probe outcome (2026-10-22, one H200 SXM sitting under the probe cap; records in a private evidence folder,
+tar sha256 2b474698…677e9, every number below recomputed at home from its `report.json`).**
 The §16 shapes hold on the machine for all 27 layers (recurrent state float32 `[1, 32, 128, 128]`, conv `[1, 4096, 4]` bf16,
 K/V `[1, 32, T, 192]` / `[1, 32, T, 128]`). **The bf16 floor is the result of record: median (B1) of one 1,023-token chunk
 pass against the 767-token prefill plus 256-token continuation on the same weights reads 7.97e-4 and 8.35e-4 on Base
@@ -1108,11 +1108,11 @@ runs under neither transformers 4.57.1 (its `X | None` hints break `auto_docstri
 removed); the two files differ in packaging only. Environment that runs this model on 2026-10-22: torch 2.8.0+cu128,
 transformers 4.57.1, flash-linear-attention 0.4.0 (the only release whose `fused_kda_gate` has the `g_bias` signature
 the model calls; the card's "≥ 0.4.0" is wrong), the prebuilt cu12torch2.8 flash-attn 2.8.3.post2 wheel; the H200 NVL was
-out of stock, the SXM ran at $5.29/h. **Any floor rule other than 1e-4 is a new registration**, written before any run,
+out of stock, so the SXM ran. **Any floor rule other than 1e-4 is a new registration**, written before any run,
 with the arm readings above disclosed as its prior; nothing in `results/`, nothing in the ledger.
 
-**Float32 reference (2026-10-23, two H200 SXM under a reference cap of $25; records in the private evidence folder
-`2026-10-23-pod-kimi-f32/`, tar sha256 8aa71ceb…e2de; every number below recomputed at home from its `report.json` and
+**Float32 reference (2026-10-23, two H200 SXM under a reference cap; records in a private evidence folder,
+tar sha256 8aa71ceb…e2de; every number below recomputed at home from its `report.json` and
 `score_hybrid.py gaps`).** The question the probe left open is answered: the 1e-3 is bf16 arithmetic ambiguity across
 computation orders, not a divergence compounded through the recurrent state. The same ONE-PASS cell on Base's first window
 in float32 with IEEE dot precision and sdpa attention reads median (B1) 7.57e-12 at cached row 767, 6.48e-12 at 768 and
