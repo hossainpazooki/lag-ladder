@@ -3,7 +3,7 @@
 Read `README.md` for what this is. `docs/2026-09-19-holdover-design.md` is the authority on scope and
 carries the rulings (§10), the build order (§9), the re-aim (§12), statistic (B) (§13), the own run (§14; §14.5 the own run
 on two more families, Llama-3.2-3B then SmolLM3-3B-Base, R-F1–R-F10 ruled 2026-10-23; Llama registered by 0031, read by 0032), statistic (C)
-(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders, and a floor-relative registration is drafted for after the families; nothing registered). `ledger/ledger.md` is the record and
+(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders; the floor-relative registration drafted then was never registered, and 0045 registers the sitting by its page `docs/2026-12-15-kimi-registration.md` and its frozen passage list `config/kimi_passages.json`; the sitting has not run). `ledger/ledger.md` is the record and
 is append-only by numbered entry; entry 0001 carries the chassis provenance, the inherited definitions (f\*,
 τ_K) and the first rulings, entry 0002 the ruling that the instrument serves statistic (A) only, entries
 0003 and 0004 the instrument re-pins (checkpoint selection; per-side `ModelRef` with verified provenance),
@@ -38,7 +38,8 @@ the 28 entries the arXiv version of the paper cites (the 26 of 0040, and 0041 an
 is cited as a registration whose runs had not run at that listing), and entry 0044 the outcome of 0042's two runs,
 nothing sealed (every noise reader at the float16 floor on every text, so T_rollout / N_rollout is a lower bound of
 1.16e5 to 6.14e5 and N_rollout / N_heldout is unread; every prefix-cut reading within a factor of 2.3 of its
-768-token reading).
+768-token reading), and entry 0045 the registration of the sitting on Kimi Linear 48B-A3B (§16) by the sha256 of
+its page and of its frozen passage list, nothing sealed.
 
 ## Rules
 - `../kv-transfer-replication` is **read-only** and pinned (`UPSTREAM.md`). Never write there, never
@@ -110,7 +111,7 @@ cut over 768, the replicate beside 0018). `tools/` — `perturb_checkpoint.py`,
 `convert_bin_checkpoint.py`, `weight_distance.py`, `score_continuation.py` (the (B) scorer: injects a stale vs fresh
 cache, scores the continuation; `--text rollout` teacher-forces a stored continuation cut at `--length`; `--text agentic`
 scores a stored continuation exactly as `corpus`): run with the instrument's interpreter, import nothing from it.
-`score_hybrid.py` (§16, PROPOSED, nothing registered: the hybrid-state scorer for Kimi Linear — `shapes` | `dump` | `score`;
+`score_hybrid.py` (§16, the October probe's scorer; 0045 registers the sitting's page, not this tool: the hybrid-state scorer for Kimi Linear — `shapes` | `dump` | `score`;
 the `hybrid-dump-v1` layout that `lag_ladder.hybrid_state` reads, arms FRESH / FULL-STALE / MLA-STALE / KDA-STALE on the
 consumed state plus ONE-PASS as the bf16 floor; torch, transformers and fla imported inside the functions so the layout and
 report test offline; `--dtype float32 --attn sdpa [--device-map auto]` for the float32 reference probe and `gaps`, the torch-free
@@ -133,9 +134,11 @@ it off its norm and dumps both pairs from it; run on the run machine). `cut_span
 a prefix cut, written from 0017's rollout spans file at its pin).
 `config/` — `seal.toml`, `pilot.toml`, `distance.toml`, `reader.toml`, `ownrun.toml` (0017, as run), `ownrun_controls.toml` (0020; `per_pair` controls), `ownrun_far.toml` (0022; `far_pair` + `far_min`), `ownrun_task.toml` (0025; §15, the (C) arms and controls), `ownrun_seed2.toml` (0028; §14.3, the second trainer seed: `per_pair`, `far_pair`, `evaluable_under_far`), `ownrun_agentic.toml` (0030, read by 0036; the fourth text `agentic` on the seed-1 readers: six per-rung rungs on the pair `qwen2.5-1.5b-mlperf`, every row held out, the token file linear-ceiling's `data/e8m` draw id for id), `ownrun_smollm3.toml` (0034; §14.5 on the third family, `upstream_sha` de6ce9e, pair `smollm3-3b-base` + rollout pair `smollm3-3b-base-ownrun-rollout`, labels `ownrun-smollm3-*`), `ownrun_instruct.toml` (0035; (B) on Qwen2.5-1.5B-Instruct@989aa79, chat prompts, pair `qwen2.5-1.5b-to-instruct` with the Instruct side dumped as `target`, rollout pair `qwen2.5-1.5b-instruct-ownrun-rollout`, labels `ownrun-instruct-*`), `ownrun_instruct_task.toml` (0035; (C) on that run: cap 768, n 1,319, `equivalence_expect_b1` a pointer at the run's own (B) summary, seal `ownrun-instruct-task` with clauses (v) and (vi) on accuracy), `ownrun_llama.toml` (0031; §14.5: 0028's layout on the pair `llama3.2-3b-to-llama3.1-8b` plus the rollout pair `llama3.2-3b-ownrun-rollout`, hashes pinned; a `[trainer]` table the pod script and the entry read — `prompt_format = "plain"`, the model revision, the pins), and the five 0042 registers, nothing sealed: `ownrun_replicate.toml` (0017's twelve
 rungs again, in that sitting), `ownrun_noise.toml` (ten noise readers `local:noise-ownrun-lag<g>-s<s>` on both pairs)
-and `ownrun_cut_prompt.toml`, `ownrun_cut_192.toml`, `ownrun_cut_384.toml` (the held-out pair with a cut spans file).
+and `ownrun_cut_prompt.toml`, `ownrun_cut_192.toml`, `ownrun_cut_384.toml` (the held-out pair with a cut spans file), and `kimi_passages.json` (0045: the Kimi Linear
+sitting's frozen passage list, not a run configuration).
 `ledger/` — `ledger.md`, `predictions/`. `results/fstar/` and
-`mappers/` — seal artifact roots, gitignored past their placeholders. `docs/` — the design doc; `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).
+`mappers/` — seal artifact roots, gitignored past their placeholders. `docs/` — the design doc; `docs/2026-12-15-kimi-registration.md`, the Kimi Linear sitting's registration page
+(0045); `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).
 
 ## State
 The pilot ran (ledger 0005, 0006): on OLMo-2 1B RLVR1, f\*(τ_K) = 0 at every lag from 200 to 2400 on

@@ -932,7 +932,7 @@ steps; nothing about a cache older than 32 steps; nothing a reward model would c
 the descriptive Δ — under greedy decoding at a 256-token cap the step-32 policy answers 6% of GSM8K test and loops on
 most of the rest, so this section measures whether the answer changes, not whether it worsens.
 
-## 16. Hybrid state: carryover decomposed by state kind (Kimi Linear 48B-A3B) (seeded 2026-10-22; R-K1–R-K8 TAKEN 2026-10-22 as proposed at 8995105; probe RUN 2026-10-22: floor above the limit, HOLDS_B UNEVALUABLE; nothing registered)
+## 16. Hybrid state: carryover decomposed by state kind (Kimi Linear 48B-A3B) (seeded 2026-10-22; R-K1–R-K8 TAKEN 2026-10-22 as proposed at 8995105; probe RUN 2026-10-22: floor above the limit, HOLDS_B UNEVALUABLE; the floor-relative rule never registered; the sitting registered by 0045)
 
 **Why.** Every rung so far reads one state kind: K and V at every layer of a dense or GQA transformer, so a stale cache
 is stale everywhere at once and nothing in (B) can say *which* part of the carried state the reader notices. A hybrid
@@ -1132,8 +1132,11 @@ record. What follows is a rule, not a run: a floor-relative evaluability rule �
 its two bf16 one-pass floors, at cached rows 767 and 768, lie within a factor of two of each other; an arm reads only
 above 2× its unit's floor (0020/0030's convention); HOLDS_B and DEGRADES_B are not read on bf16 hybrids — with blind
 order clauses on fresh windows (FULL-STALE ≥ max(MLA-STALE, KDA-STALE); KDA-STALE ≥ MLA-STALE; FULL / (MLA + KDA) in
-[0.5, 1.5]) and the four bf16 arm cells above disclosed as the prior. It is drafted as its own registration entry with its
-seal and `config/kimi_hybrid.toml`, and takes its number after the §14.5 families
+[0.5, 1.5]) and the four bf16 arm cells above disclosed as the prior. It was drafted as its own registration entry
+with its seal and `config/kimi_hybrid.toml`, to take its number after the §14.5 families
 (ruled 2026-10-26: the registration precedes the camera-ready's cut; the sitting follows the three linear-ceiling
-sittings). float32 is a
-reference for this family, never a run dtype: 192 GB of weights.
+sittings), and was never registered: neither the seal nor the configuration was made. float32 is a
+reference for this family, never a run dtype: 192 GB of weights. Entry 0045 registers the sitting with a different
+design, by the sha256 of its page, `docs/2026-12-15-kimi-registration.md`, and of its frozen passage list,
+`config/kimi_passages.json`. The page says that the design was made after the probe's results were seen and lists
+what changed from the rule in this paragraph.

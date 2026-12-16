@@ -2357,3 +2357,31 @@ enters (B)'s statement of record.
 entry is marked descriptive, nothing sealed), and `CLAUDE.md`, one clause naming this outcome, with 0043's clause made to
 say that 0042's runs had not run at that listing. The records and the backup are under the hashes above; nothing in
 `results/` is committed.
+
+### 0045 — 2026-12-16 — Registration: the sitting on Kimi Linear 48B-A3B (§16), by the sha256 of its page and of its frozen passage list; nothing sealed
+
+prior-entries-sha256: 12106cb81f0d49ff542eaff6005e5e3f0c7461424ba7e517d9e16468248583ba
+
+**Registers** the GPU sitting on Kimi Linear 48B-A3B by two files committed with this entry, before any GPU machine
+starts for it: the page `docs/2026-12-15-kimi-registration.md`, sha256
+`a1ffb4c57c40ace276c2339e6b45104fc80034b4a9242f1981cbf7386ad0b1f0`, and the frozen passage list
+`config/kimi_passages.json`, sha256 `4df3c440099dbbf2a757bf203078595822cca91c4b686b1a486e27e7554fad49`.
+The page is the registration. It cites the sitting plan by its sha256,
+`8066304bd9ed7a533280b472380bebbd087b568b5e59cc5b22c975631ef900b7`, and fixes the five choices the plan leaves open:
+20 passages, falling to ranks 1–12 only if GPU time expires or a failure stops the work, never because of a result; the
+registered direction, the seven attention layers above each of two depth-matched sets of
+seven linear layers, tested per set and reading direction by a one-sided sign test, all four to pass; the floor's
+orientation; the secondary passage-level log-ratio of the 20 linear layers to the seven attention layers with its 95%
+interval, descriptive; and the passage list with the rules that built it. It also fixes the median the plan leaves
+undefined: the mean of the two middle values of 256. The page says that the design was made after
+the October probe's results (§16) were seen and lists what changed from the floor-relative rule drafted at the end of
+§16, which was never registered.
+
+**Nothing sealed.** No file is written under `ledger/predictions/`, no hypothesis enters the table and no `verdict:`
+line is set. The page's tests are read against the page as committed here.
+
+**What this does NOT touch.** R-K1–R-K8 and the probe's result of record (§16) stand. No entry is amended.
+
+**Consequences in this commit set.** The page and the list; in the design, §16's heading and its last paragraph; in
+`README.md`, one clause of the ledger paragraph; in `CLAUDE.md`, the §16 clause, the entry list, the line for
+`score_hybrid.py` and the layout's `config/` and `docs/` lines.
