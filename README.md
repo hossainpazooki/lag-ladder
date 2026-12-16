@@ -35,7 +35,8 @@ block stays cached across every sync unless something clears it, so its age is u
 | (C) Does the task notice? | the fraction of prompts whose greedy final answer changes under the stale cache, with a bootstrap interval; the paired accuracy difference beside it, descriptive | generation under each cache |
 
 τ is inherited from [linear-ceiling](https://github.com/hossainpazooki/linear-ceiling), where the same
-statistic was calibrated on a cache carried across a change of *context* (the paper *Carryover*). Here
+statistic was calibrated on a cache carried across a change of *context* (the paper
+[*Carryover*](https://carryover.pub), which cites entries of this ledger; 0040 and 0043 list them). Here
 the context is held fixed and only the weights move. (A) has been run and closed (ledger 0010). (B), defined for
 this repository (ledger 0011; design §13) and registered with its seal committed (0012), has run and is closed on
 the ladder (0015, 0016): the reader's KL grows as the square of weight distance on the isotropic backbone and
