@@ -2385,3 +2385,98 @@ line is set. The page's tests are read against the page as committed here.
 **Consequences in this commit set.** The page and the list; in the design, §16's heading and its last paragraph; in
 `README.md`, one clause of the ledger paragraph; in `CLAUDE.md`, the §16 clause, the entry list, the line for
 `score_hybrid.py` and the layout's `config/` and `docs/` lines.
+
+### 0046 — 2026-12-16 — Build: the tools and configuration of the sitting on Kimi Linear 48B-A3B (0045); nothing sealed
+
+prior-entries-sha256: 06a41c4b393c62ad203f748862c1b8bfc4b8311520df9bba830fee6fdceefbe1
+
+**Written before any score file of the sitting exists.** No GPU machine has started for it, and nothing is under
+`results/kimi/`.
+
+**Builds** the sitting 0045 registers, to run as its page and the plan the page cites say: `tools/kimi_sitting.py`, the
+pod tool (`check`, `plan`, `run` by session and block, `stop`, `modelfile`); `src/lag_ladder/summarize_kimi.py`, the
+read-out at home in two stages, both committed here before any run: `complete`, which reads the records only for
+presence, checksums, alignment, finiteness and restore equality and writes the completion record that fixes the primary
+sample, then `results`, which refuses unless that record and its sha256 still hold on disk; and `config/kimi_sitting.toml`
+(`registered_by = "0046"`), which pins the page, the passage list and the plan by sha256, the two checkpoints' revisions
+(each repository's `main` on the Hub, read 2026-12-16) with their config, model-code and tokenizer hashes, the software
+stack and card October ran on (torch, transformers, flash-linear-attention, flash-attn and one card, an H200 SXM, as
+§16 records them; Python, fla-core, triton, numpy and the card's reported name as the setup log of the float32
+reference of 2026-10-23 records them, read 2026-12-16), the layer map and the two sets, the geometry, the October
+token file and its rows, and the model-file check's time limit (1,800 s). `tests/test_kimi_sitting.py` and
+`tests/test_summarize_kimi.py` run both on a 27-layer fake with Kimi's layer partition at a small geometry. The page's
+choices are not restated here.
+
+**Build choices the page leaves to the tools.** (1) At cut c the prefix is original tokens 768 − c to 767, numbered from 0
+with no start token; the continuation feeds 768–1023 and scores those rows; the uninterrupted read is one forward over
+768 − c to 1023 with no cache. (2) The repaired October Instruct floor uses October's indexing (767 cached rows, the
+continuation fed 767–1022, the uninterrupted read over 0–1022), stores both orientations and reads KL(uninterrupted ‖
+cached) first; the config names original token 963, where the Instruct reader's three October arm reports on that
+passage peak (read from those reports on 2026-12-16).
+(3) A path's predictions are the float32 logits; a row's hash is the sha256 of its float32
+bytes; stored arrays are float32 log-probabilities computed in float64. (4) The restore gate requires all 256 row hashes
+of an own continuation restored from its snapshot to equal those of the continuation from the live cache, in every pass
+that restores an own state written in its own session; a mismatch halts.
+(5) KL is in nats, in float64; the top token is the argmax of the float32
+logits, the lowest index on a tie. (6) Session 2 replays session 1's own path and attention swap from session 1's
+snapshots, whose checksums are read first: a snapshot that fails them halts at the state-file gate. With the same card,
+device type and runtime versions, a mismatch flags a determinism failure on every session-2 cell; on another stack
+the difference is recorded. (7) `check` on the pod refuses any other version of the
+configured stack or another card. (8) The model-file check runs in a subprocess under the time limit, compares the
+rank-1 uninterrupted read at 768 with the pinned reference's kept log-probabilities, and records a failure or a timeout
+without stopping the sitting; the read-out reads its values only when its own alignment and finiteness gates hold.
+(9) A smoke on October's passage 0, outside `results/`, computes no KL and no top token;
+it passes on the shapes, every file with its checksum, aligned rows, finite values and an exact restore, halts on a
+failed gate, and records peak memory. (10) Session 2 is a new process and session ID and repeats the shape check and
+the warm-up; the tool refuses it until session 1's last block has finished in the same output folder, and the runbook
+has session 1's records pulled and verified at home before it starts. (11)
+Top tokens are decoded at home from the pinned tokenizer files, each ID alone: its bytes in hex and their UTF-8 text
+with escapes; a special token by its name; an ID with no entry as `<id:N>`. (12) The tool's printer passes only
+presence, alignment, finiteness, restore equality, checksums, counts, identifiers, status and error text, elapsed time
+and peak memory; it refuses any other field and a float scalar in any field but elapsed time, and does not read inside
+text, lists or mappings (taken only as blocks, problems and files); no KL value, log-probability or top token is
+passed to it. (13) Blocks, the units a stop ends on: smoke; rank 1 with the repair and the model-file check; ranks
+2–8; 9–12; 13–20; the union; session 2 at 768; cut 256; cut 512; each block finishes both readers, and a reader stays
+loaded across the passages of one step of a block (a block with references and arms loads Base, Instruct, then Base
+again: 3 loads in the smoke and 23 after it, and one more for the model-file check's own load in its subprocess; the
+driver logs each load it makes once the load's checks pass (a load whose checks fail halts, and the halt names it), a
+finished block's record lists the loads its finishing process made in that block, and the model-file check's own load
+is not logged: a done model-file record times it). (14) A rank is complete when both readers' references, floors and
+own-path arrays, the anchor, the three arms and both sets in both directions are present with their checksums, aligned
+and finite. (15) A pass halted by a check inside it (its tokens, its cache's shapes, or another pass's record or
+arrays it needs) writes no pass record; a pass whose gates fail, a snapshot that is missing or fails its checks among
+them, writes its record, marked `gate_failed`, and then halts (the model-file check excepted: (8)). The record of each
+pass that ran and wrote one, and its cells, except the model-file check's, carry the plan's fields between them (the
+passage by its rank in the list whose sha256 they carry, or by its October row; the prefix span and snapshot checksums
+on the pass record; the layers and state components on the arm cells), the loaded checkpoint's digest (none on an
+anchor, which reads stored arrays and names no source pass), and the runtime, card and kernel settings; each such pass
+record says whether it was the first pass of its kind at its input shape in its process, and every cell among them
+whose reader is Instruct records that Instruct's weights were read with Base's modeling file. A pass recorded missing
+(October's tokens unreadable) carries its identifiers and its reason and none of the context above. The model-file
+check's records carry the checkpoint's digest (or the error reading it) and, when done, the model-code digests and
+timings; the session record carries the runtime, card and kernel settings. A working state is released after the
+continuation that uses it. (16) A pipeline change after rank 1 reruns every processed passage;
+earlier records are moved aside, never deleted. (17) In the read-out, a swap's spikes are counted against its reader's
+floor at the same passage and cut, the anchor's against the floor of its first-named reader, and session 2 at 768,
+which writes no floor, against session 1's; an incomplete rank takes its cause from a failed gate in its own pass
+record, else the halt record, else the stop record, else reads `unrecorded`; the halt and stop records are kept in the
+completion record whatever the sample; the sign-test count is the smallest whose exact one-sided tail is at most
+0.025. (18) `check` refuses an empty `registered_by` or one with no ledger entry; a config, ledger, passage list,
+page, `tools/kimi_sitting.py` or `tools/score_hybrid.py` that `git status` shows changed from the checked-out commit;
+a passage list or page whose sha256 is not the one 0045 registered; any other geometry; a layer
+map whose attention indices are not the config's own 1-based full-attention list made 0-based; sets A and B that are
+not seven distinct linear layers each, disjoint, and the layers one and two before each attention layer; and on the
+pod, any other version of the configured stack, another card or count of cards, a checkpoint file that does not hash
+to its pin, a checkpoint whose `config.json` puts full attention on other layers, and three checkpoint folders without
+three different names (transformers caches a folder's remote code under its name).
+
+**The upstream gate does not apply.** The sitting runs no path of `../kv-transfer-replication`, and the pod tool
+imports nothing from it or from `lag_ladder`; `kimi_sitting` does not call `check_upstream`.
+
+**Nothing sealed.** No file is written under `ledger/predictions/`, no hypothesis enters the table and no `verdict:`
+line is set.
+
+**What this does NOT touch.** The page, the passage list, `tools/score_hybrid.py` and 0045 are unchanged.
+
+**Consequences in this commit set.** The three files above and their tests; in `CLAUDE.md`, the §16 clause, the
+upstream-gate rule's exception, the entry list, the commands and the layout; in `README.md`, one clause of the ledger paragraph.

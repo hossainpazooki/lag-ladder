@@ -3,7 +3,7 @@
 Read `README.md` for what this is. `docs/2026-09-19-holdover-design.md` is the authority on scope and
 carries the rulings (§10), the build order (§9), the re-aim (§12), statistic (B) (§13), the own run (§14; §14.5 the own run
 on two more families, Llama-3.2-3B then SmolLM3-3B-Base, R-F1–R-F10 ruled 2026-10-23; Llama registered by 0031, read by 0032), statistic (C)
-(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders; the floor-relative registration drafted then was never registered, and 0045 registers the sitting by its page `docs/2026-12-15-kimi-registration.md` and its frozen passage list `config/kimi_passages.json`; the sitting has not run). `ledger/ledger.md` is the record and
+(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders; the floor-relative registration drafted then was never registered, and 0045 registers the sitting by its page `docs/2026-12-15-kimi-registration.md` and its frozen passage list `config/kimi_passages.json`, and 0046 builds its tools (`tools/kimi_sitting.py`, `lag_ladder.summarize_kimi`, `config/kimi_sitting.toml`); the sitting has not run). `ledger/ledger.md` is the record and
 is append-only by numbered entry; entry 0001 carries the chassis provenance, the inherited definitions (f\*,
 τ_K) and the first rulings, entry 0002 the ruling that the instrument serves statistic (A) only, entries
 0003 and 0004 the instrument re-pins (checkpoint selection; per-side `ModelRef` with verified provenance),
@@ -39,7 +39,8 @@ is cited as a registration whose runs had not run at that listing), and entry 00
 nothing sealed (every noise reader at the float16 floor on every text, so T_rollout / N_rollout is a lower bound of
 1.16e5 to 6.14e5 and N_rollout / N_heldout is unread; every prefix-cut reading within a factor of 2.3 of its
 768-token reading), and entry 0045 the registration of the sitting on Kimi Linear 48B-A3B (§16) by the sha256 of
-its page and of its frozen passage list, nothing sealed.
+its page and of its frozen passage list, nothing sealed, and entry 0046 the build of that sitting's pod tool, its two-stage
+read-out and its configuration, nothing sealed.
 
 ## Rules
 - `../kv-transfer-replication` is **read-only** and pinned (`UPSTREAM.md`). Never write there, never
@@ -49,7 +50,9 @@ its page and of its frozen passage list, nothing sealed.
 - The chassis is **copied from linear-ceiling, not shared**. Do not import from it or symlink to it;
   a change there is not a change here until an entry says so.
 - Every driver calls `lag_ladder.upstream_gate.check_upstream` on the four (A) paths before it runs.
-  A red gate is answered by a numbered re-pin entry, never by widening the path tuple.
+  A red gate is answered by a numbered re-pin entry, never by widening the path tuple. The one exception is
+  `tools/kimi_sitting.py` (0046): the sitting runs no path of the instrument, and the tool imports nothing from it or
+  from `lag_ladder`.
 - Never write a number into the ledger or a doc that was not recomputed from `results/` by a
   summarizer. A fact from outside the repo carries a primary source and a retrieval date, or the word
   "unverified".
@@ -80,6 +83,9 @@ its page and of its frozen passage list, nothing sealed.
 .venv/Scripts/python.exe -m lag_ladder.task plan|check|run|probe [--config config/ownrun_task.toml]   # statistic (C), §15; probe: --out OUTSIDE results/, --n 64 [--max-new N overrides the config's cap]; run: [--readers a,b] runs the equivalence then only those readers, in the config's order (run order, not a statistic; `run.json` and the summary record `readers_run`)
 .venv/Scripts/python.exe -m lag_ladder.summarize_task [--config config/ownrun_task.toml]
 .venv/Scripts/python.exe -m lag_ladder.summarize_noise_cut   # 0042: the read-out over the five summaries it recomputes
+python tools/kimi_sitting.py check [--pod --base D --instruct D --instruct-owncode D] | plan | run --session smoke|1|2 --blocks B,.. --out DIR --october-tokens F --base D --instruct D --instruct-owncode D [--rerun-all] | stop --out DIR --cause time|failure --detail T   # 0046, on the pod with its interpreter
+.venv/Scripts/python.exe -m lag_ladder.summarize_kimi complete [--results DIR]   # 0046 stage 1, blind: the completion record and its sha256
+.venv/Scripts/python.exe -m lag_ladder.summarize_kimi results --completion F --completion-sha256 HEX --tokenizer-dir D [--results DIR]   # stage 2
 ```
 On macOS/Linux the interpreter is `.venv/bin/python`. The project pins Python 3.12.
 
@@ -107,7 +113,10 @@ equivalence, the floor or the identity) · `summarize_task` (recomputes Δ accur
 (C) bands, flip / no-answer / cap rates, the (B)→(C) rank correlation; withholds a lag whose positive controls do not
 fire; reads the sealed clauses out) · `summarize_noise_cut` (0042, nothing sealed: from the five summaries, per lag
 the trained and noise medians on each text, the three factors of their ratio, floor bounds, the seed spread, the prefix
-cut over 768, the replicate beside 0018). `tools/` — `perturb_checkpoint.py`,
+cut over 768, the replicate beside 0018) · `summarize_kimi` (0046: the Kimi Linear sitting's read-out; `complete` reads the
+records only for presence, checksums, alignment, finiteness and restore equality and writes the completion record that
+fixes the primary sample; `results` refuses unless that record and its sha256 still hold, then reads the sign tests, the
+secondary log-ratio and the descriptives, top tokens decoded from the pinned tokenizer files). `tools/` — `perturb_checkpoint.py`,
 `convert_bin_checkpoint.py`, `weight_distance.py`, `score_continuation.py` (the (B) scorer: injects a stale vs fresh
 cache, scores the continuation; `--text rollout` teacher-forces a stored continuation cut at `--length`; `--text agentic`
 scores a stored continuation exactly as `corpus`): run with the instrument's interpreter, import nothing from it.
@@ -116,6 +125,10 @@ the `hybrid-dump-v1` layout that `lag_ladder.hybrid_state` reads, arms FRESH / F
 consumed state plus ONE-PASS as the bf16 floor; torch, transformers and fla imported inside the functions so the layout and
 report test offline; `--dtype float32 --attn sdpa [--device-map auto]` for the float32 reference probe and `gaps`, the torch-free
 split-point readout over ONE-PASS reports; run with the pod's interpreter, imports nothing from here or the instrument).
+`kimi_sitting.py` (0046, the Kimi Linear sitting on the pod: `check` | `plan` | `run` | `stop` | `modelfile`; blocks are the
+stop units, each pass writes its cells and then `pass.json`, a failed gate writes `halt.json`; swaps compose two snapshots
+layer by layer in `score_hybrid.py`'s `hybrid-dump-v1` layout; torch, transformers and fla imported inside the backend;
+run with the pod's interpreter, imports nothing from here or the instrument).
 `agentic_tokens.py` (the 2026-10-22 plan, cell 1b: the MLPerf Agentic Inference windows as a held-out token file, built
 from linear-ceiling's rendered export under the instrument pair's tokenizer by the 0016 §4 window rule restated there, seed 8,
 rows suite by suite — the SAME fifty windows as linear-ceiling's `data/e8m` file, which `--assert-equal` checks id for id;
@@ -135,7 +148,8 @@ a prefix cut, written from 0017's rollout spans file at its pin).
 `config/` — `seal.toml`, `pilot.toml`, `distance.toml`, `reader.toml`, `ownrun.toml` (0017, as run), `ownrun_controls.toml` (0020; `per_pair` controls), `ownrun_far.toml` (0022; `far_pair` + `far_min`), `ownrun_task.toml` (0025; §15, the (C) arms and controls), `ownrun_seed2.toml` (0028; §14.3, the second trainer seed: `per_pair`, `far_pair`, `evaluable_under_far`), `ownrun_agentic.toml` (0030, read by 0036; the fourth text `agentic` on the seed-1 readers: six per-rung rungs on the pair `qwen2.5-1.5b-mlperf`, every row held out, the token file linear-ceiling's `data/e8m` draw id for id), `ownrun_smollm3.toml` (0034; §14.5 on the third family, `upstream_sha` de6ce9e, pair `smollm3-3b-base` + rollout pair `smollm3-3b-base-ownrun-rollout`, labels `ownrun-smollm3-*`), `ownrun_instruct.toml` (0035; (B) on Qwen2.5-1.5B-Instruct@989aa79, chat prompts, pair `qwen2.5-1.5b-to-instruct` with the Instruct side dumped as `target`, rollout pair `qwen2.5-1.5b-instruct-ownrun-rollout`, labels `ownrun-instruct-*`), `ownrun_instruct_task.toml` (0035; (C) on that run: cap 768, n 1,319, `equivalence_expect_b1` a pointer at the run's own (B) summary, seal `ownrun-instruct-task` with clauses (v) and (vi) on accuracy), `ownrun_llama.toml` (0031; §14.5: 0028's layout on the pair `llama3.2-3b-to-llama3.1-8b` plus the rollout pair `llama3.2-3b-ownrun-rollout`, hashes pinned; a `[trainer]` table the pod script and the entry read — `prompt_format = "plain"`, the model revision, the pins), and the five 0042 registers, nothing sealed: `ownrun_replicate.toml` (0017's twelve
 rungs again, in that sitting), `ownrun_noise.toml` (ten noise readers `local:noise-ownrun-lag<g>-s<s>` on both pairs)
 and `ownrun_cut_prompt.toml`, `ownrun_cut_192.toml`, `ownrun_cut_384.toml` (the held-out pair with a cut spans file), and `kimi_passages.json` (0045: the Kimi Linear
-sitting's frozen passage list, not a run configuration).
+sitting's frozen passage list, not a run configuration), and `kimi_sitting.toml` (0046: that sitting's pins: page, list
+and plan by sha256, revisions and hashes, stack and card, layers, geometry, October's rows).
 `ledger/` — `ledger.md`, `predictions/`. `results/fstar/` and
 `mappers/` — seal artifact roots, gitignored past their placeholders. `docs/` — the design doc; `docs/2026-12-15-kimi-registration.md`, the Kimi Linear sitting's registration page
 (0045); `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).

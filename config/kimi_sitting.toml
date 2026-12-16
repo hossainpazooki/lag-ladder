@@ -1,0 +1,71 @@
+# The Kimi Linear sitting (design §16), run by tools/kimi_sitting.py and read by lag_ladder.summarize_kimi. 0045
+# registered the sitting by its page and frozen passage list; 0046 records the build choices this file pins. The six
+# choices of the page are not restated here: the page is pinned by its sha256 and governs.
+[sitting]
+registered_by = "0046"
+page = "docs/2026-12-15-kimi-registration.md"
+page_sha256 = "a1ffb4c57c40ace276c2339e6b45104fc80034b4a9242f1981cbf7386ad0b1f0"
+passages = "config/kimi_passages.json"
+passages_sha256 = "4df3c440099dbbf2a757bf203078595822cca91c4b686b1a486e27e7554fad49"
+# the plan the page was registered against, by sha256
+plan_sha256 = "8066304bd9ed7a533280b472380bebbd087b568b5e59cc5b22c975631ef900b7"
+results_dir = "results/kimi"
+
+[checkpoints]
+base_repo = "moonshotai/Kimi-Linear-48B-A3B-Base"
+base_revision = "3b171c17bfc4ee348599b6781a2ca8715c21c8dc"
+instruct_repo = "moonshotai/Kimi-Linear-48B-A3B-Instruct"
+instruct_revision = "e1df551a447157d4658b573f9a695d57658590e9"
+base_config_sha256 = "732c453928a14df15ad7b7bf8c626a02236d10eee80ce63a36aa05df73bc17eb"
+instruct_config_sha256 = "a6ac3c2c4b5aa72370f9727f49ffa4432715d20061889acdb37c688be853096e"
+# Both readers run Base's modeling file (Instruct's weights in a directory holding Base's modeling_kimi.py); Instruct's
+# own file is read once, by the model-file check.
+base_modeling_sha256 = "de8607248bb5fdcf1bc46bd5a7afc810bdb4bdadd3fa0198dcbb8598a1c5f9f5"
+instruct_modeling_sha256 = "d79b365e37378881b9f1585007a56e236ca27a414920943cb85d1dacb75dda99"
+tokenizer_sha256 = "b6c497a7469b33ced9c38afb1ad6e47f03f5e5dc05f15930799210ec050c5103"
+tokenizer_config_sha256 = "5ba77d5822137ac3cb9337d2b84561d10425562cf8b8f2c74c91a832516a778d"
+vocab_size = 163840
+
+[stack]
+# as entry 0046 sources them: torch, transformers, fla, flash_attn and one card (an H200 SXM) from design §16;
+# python, fla_core, triton, numpy and the card's reported name from the setup log of the 2026-10-23 float32 reference.
+# setup stops on any difference
+python = "3.12.13"
+torch = "2.8.0+cu128"
+transformers = "4.57.1"
+fla = "0.4.0"
+fla_core = "0.4.0"
+triton = "3.4.0"
+flash_attn = "2.8.3.post2"
+numpy = "2.5.4"
+card_name = "NVIDIA H200"
+card_count = 1
+
+[layers]
+num_hidden_layers = 27
+full_attn_layers_1based = [4, 8, 12, 16, 20, 24, 27]
+attention = [3, 7, 11, 15, 19, 23, 26]
+# the linear layer one before (A) and two before (B) each attention layer, 0-based
+set_a = [2, 6, 10, 14, 18, 22, 25]
+set_b = [1, 5, 9, 13, 17, 21, 24]
+
+[geometry]
+window = 1024
+scored = 256
+cut_session1 = 768
+cuts_session2 = [768, 256, 512]
+
+[repair]
+# October's tokens.npy (int64, shape (2, 1024)); row 1 is the repair, read with October's indexing
+tokens_npy_sha256 = "5466af61e283f1d9675dfeca21e9693e7e6db9befca06223529a87b55a1dbe2c"
+row = 1
+row_sha256 = "dc5258bb0197741090d1005dc2946cd413e60c82fbe87f7389a9ba9ad04ecd95"
+# the October spike: array index 196 of the 767-cached indexing feeds original token 963
+spike_orig_pos = 963
+
+[smoke]
+row = 0
+row_sha256 = "da2d2466aa3cd685043c28249d89b462aede91ddbff36c95b0b78519a4b4ed0f"
+
+[modelfile]
+timeout_s = 1800

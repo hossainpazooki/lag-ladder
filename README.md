@@ -160,8 +160,8 @@ pair-only for one family; 0005 and 0008 re-pin within their registrations), the
 registrations with their sealed predictions, the outcomes, the two closures, a listing of the entries the paper cites (0040), a
 read-out of two descriptives the (C) registration names and of one median (0041), the registration of two
 descriptive runs on the own run, nothing sealed (0042), a listing of the entries the arXiv version of the paper
-cites (0043), the outcome of those two runs (0044), and the registration of a sitting on Kimi Linear 48B-A3B by
-the sha256 of its page and of its frozen passage list (0045).
+cites (0043), the outcome of those two runs (0044), the registration of a sitting on Kimi Linear 48B-A3B by
+the sha256 of its page and of its frozen passage list (0045), and the build of that sitting's tools (0046).
 Every number in it was recomputed from
 `results/` by a summarizer that refuses on any mismatch, and the score records behind the outcomes are
 retained off-repository with the hashes the entries state.
