@@ -3,7 +3,7 @@
 Read `README.md` for what this is. `docs/2026-09-19-holdover-design.md` is the authority on scope and
 carries the rulings (§10), the build order (§9), the re-aim (§12), statistic (B) (§13), the own run (§14; §14.5 the own run
 on two more families, Llama-3.2-3B then SmolLM3-3B-Base, R-F1–R-F10 ruled 2026-10-23; Llama registered by 0031, read by 0032), statistic (C)
-(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders; the floor-relative registration drafted then was never registered, and 0045 registers the sitting by its page `docs/2026-12-15-kimi-registration.md` and its frozen passage list `config/kimi_passages.json`, and 0046 builds its tools (`tools/kimi_sitting.py`, `lag_ladder.summarize_kimi`, `config/kimi_sitting.toml`); the sitting has not run). `ledger/ledger.md` is the record and
+(§15) and the hybrid-state seed on Kimi Linear (§16; R-K1–R-K8 taken 2026-10-22; the probe ran the same day and read a bf16 floor of ≈ 1e-3 against the 1e-4 limit — HOLDS_B UNEVALUABLE under R-K2; the float32 reference of 2026-10-23 showed the floor is bf16 arithmetic ambiguity across computation orders; the floor-relative registration drafted then was never registered, and 0045 registers the sitting by its page `docs/2026-12-15-kimi-registration.md` and its frozen passage list `config/kimi_passages.json`, and 0046 builds its tools (`tools/kimi_sitting.py`, `lag_ladder.summarize_kimi`, `config/kimi_sitting.toml`); the sitting ran on 2026-12-17 and 0047 reads it: two of the four sign tests pass and the claim needs all four, so it is not supported). `ledger/ledger.md` is the record and
 is append-only by numbered entry; entry 0001 carries the chassis provenance, the inherited definitions (f\*,
 τ_K) and the first rulings, entry 0002 the ruling that the instrument serves statistic (A) only, entries
 0003 and 0004 the instrument re-pins (checkpoint selection; per-side `ModelRef` with verified provenance),
@@ -40,7 +40,8 @@ nothing sealed (every noise reader at the float16 floor on every text, so T_roll
 1.16e5 to 6.14e5 and N_rollout / N_heldout is unread; every prefix-cut reading within a factor of 2.3 of its
 768-token reading), and entry 0045 the registration of the sitting on Kimi Linear 48B-A3B (§16) by the sha256 of
 its page and of its frozen passage list, nothing sealed, and entry 0046 the build of that sitting's pod tool, its two-stage
-read-out and its configuration, nothing sealed.
+read-out and its configuration, nothing sealed, and entry 0047 the sitting's outcome, nothing sealed: two of the
+four sign tests pass and the claim needs all four, so it is not supported.
 
 ## Rules
 - `../kv-transfer-replication` is **read-only** and pinned (`UPSTREAM.md`). Never write there, never
@@ -251,4 +252,8 @@ transformers 5.22.2 where seed 2's ran 5.20.2 (disclosed); all twelve control un
 dump equivalence before any cell (`max_abs_diff` 0.125 against 2⁻⁵: one float16 step on a rounding tie at a layer-0 K element of
 magnitude 244; layer-0 K reaches 320, past the binade 0026 assumed); ruling (A) keeps the halt as the result, no re-run, no
 amended limit. The run's chat `prompt_token_counts` recorded 2 (a key count; descriptive, disclosed). Hub `ownrun-instruct/`
-(20,542 files).
+(20,542 files). **0047 reads the Kimi Linear sitting** (§16; registered by 0045, its tools built by 0046): one H200
+sitting on 2026-12-17 at `b000998`, no halt or stop, all 20 passages complete; two of the four sign tests pass (Base
+reading Instruct's state, 15 and 19 of 20 with sets A and B; Instruct reading Base's, 8 and 14; the threshold 15), so
+the claim is not supported; the check of Instruct's own model file failed and is recorded. Nothing sealed; the records
+stay off-repository under the hashes 0047 states.

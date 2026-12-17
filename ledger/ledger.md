@@ -2480,3 +2480,79 @@ line is set.
 
 **Consequences in this commit set.** The three files above and their tests; in `CLAUDE.md`, the §16 clause, the
 upstream-gate rule's exception, the entry list, the commands and the layout; in `README.md`, one clause of the ledger paragraph.
+
+### 0047 — 2026-12-17 — Outcome: the sitting on Kimi Linear 48B-A3B (0045, 0046), nothing sealed; two of the four sign tests pass and the claim needs all four, so it is not supported
+
+prior-entries-sha256: 1eb35b0e0f00b6d0270c136bcd5c029efc70c9bcb0474683255cfc3d2e6d41a0
+
+**Run.** One sitting on 2026-12-17, on one NVIDIA H200, at this repository's `b000998`, the commit that carries 0046.
+`check` passed on the pod: the stack is the one `config/kimi_sitting.toml` pins (Python 3.12.13, torch 2.8.0+cu128,
+transformers 4.57.1, flash-linear-attention and fla-core 0.4.0, triton 3.4.0, flash-attn 2.8.3.post2, numpy 2.5.4),
+and every pinned file of the two checkpoints (configuration, model code, tokenizer) equals its hash. The smoke,
+session 1 and session 2 ran without a halt or a stop, with 3 checkpoint loads in the smoke and 23 after it, as planned.
+
+**Completion.** The sitting's 4,466 files were copied home and verified against the pod's manifest, sha256
+`40cdd7f0fdd5319255ec08f50f051e04db08d5d5e3835c9c7c8c9e117e93dfe4`. Both read-out stages ran at home from an extract
+of `src/` and `config/` at `b000998`, not from a clone; before stage 2, its 42 files were checked equal to `b000998`'s
+by sha256. Stage 1 (`complete`), blind: ranks 1–12 and 13–20 all complete, mode `primary`, n = 20, no halt, no stop.
+The completion record's sha256 is `b35a471f80b5136285ea2ed775410a4e9ba43629325e67ad034dc1614a86d7b1`.
+Stage 2 (`results`) read it with the pinned tokenizer files, each equal to its hash. The read-out's sha256 is
+`34a15f175404dd6f60d9f85ab6ac84318ace58a4dd8f3342a69543c41cef887b`.
+
+**Primary (page choices 1, 2 and 6).** For each passage, reading direction and linear set, the passage agrees when the
+true median over the 256 scored positions of KL(own ‖ swapped) is greater with the seven attention layers swapped than
+with the set's seven linear layers swapped; a tie disagrees. Each one-sided sign test passes at 15 of 20 (exact
+tail 0.0207), and the claim needs all four:
+
+- Base reading Instruct's state: set A 15 of 20, PASS; set B 19 of 20, PASS.
+- Instruct reading Base's state: set A 8 of 20, FAIL; set B 14 of 20, FAIL.
+
+Two of the four pass, so the claim is not supported. Base with set A passes at 15 of 20, exactly the threshold;
+one passage fewer fails it. An independent recompute from the raw arm records, kept off-repository (sha256
+`5fcc5f3f6d5a6d02d23d52fbcb956ce7327240b0271e9ba522a615dc5635ebec`), gives the same four counts, and each test's pass
+or fail, and so the claim, is the same if the lower or the upper of the two middle values is used. The split by
+reading direction, both of Base's tests passing and neither of Instruct's, was seen after the run and is descriptive;
+Instruct's 8 of 20 is a failed test, not evidence for the opposite order. The registered statistic is the median: the
+means over the 256 positions that the read-out also stores are not registered and are not results here. The KL values
+are the pod tool's; their orientation and their unit (nats) rest on the code 0046 built.
+
+**Secondary (choice 4).** exp(mean r), where r = ln(median KL with the 20 linear layers swapped / median KL with the
+seven attention layers swapped): 2.11 for Base reading Instruct's state, 95% interval [1.71, 2.60], and 3.20 for Instruct
+reading Base's, [2.50, 4.11]; n = 20, none undefined. r is above 0 on 19 of 20 passages for Base and on 20 of 20 for
+Instruct. Descriptive; no test.
+
+**Floor (choice 3) and the anchor.** Each figure is the median over the 20 passages of each passage's median. The floor,
+KL(uninterrupted ‖ cached), is 6.88e-4 for Base and 8.75e-4 for Instruct; the other orientation is 6.86e-4 and 8.85e-4.
+The anchor, the two checkpoints compared with nothing swapped, is 0.134 with Base's predictions first and 0.123 with
+Instruct's. On every passage, every swap (the seven attention layers, set A, set B, the 20 linear layers and the whole
+state; both readers) has a median between 2.76 and 81.3 times its reader's floor on that passage and at most
+0.464 times the anchor read with the reader's predictions first.
+
+**Descriptive additions.**
+
+- Union, ranks 1–12: the 14-layer union of sets A and B lies between each set and the 20 linear layers on 11 of 12
+  passages for each set with Base, and on 12 of 12 with Instruct.
+- Session 2 at 768, ranks 1–12, both readers: the replay of session 1's own path and attention swap from session 1's
+  snapshots matched on all 24 passage–reader pairs, with every position's logit hashes, top tokens and KL equal, and
+  session 2's attention and 20-linear swaps gave session 1's medians exactly on all 48. The determinism flag is raised
+  only by a replay that differs on the same card, device type and runtime versions as session 1. All 24 ran on that
+  stack and none differed, so the flag is not raised.
+- Cuts 256 and 512, ranks 1–12, both readers, the attention and 20-linear swaps (48 readings per cut): no reading
+  equals its 768-token reading, so with a session spread of 0 none is unresolved. 42 of 48 are below it at 256,
+  and 35 of 48 at 512.
+- The repaired October Instruct floor (October's indexing): median 1.25e-3 in both orientations; in both the maximum
+  is at original token 963, 5.79 with the uninterrupted read first and 4.09 the other way.
+- The model-file check, rank 1, Instruct: `failed_recorded` after 7.9 s. Instruct's own modeling file did not load
+  under transformers 4.57.1: its `@auto_docstring` decorator raised `AttributeError: 'types.UnionType' object has no
+  attribute '__name__'`. The sitting went on, as 0046 provides. Every Instruct cell read Instruct's weights with Base's
+  modeling file, so whether Instruct's own file reads them the same way is not read here. This is the read-out's one
+  gap.
+
+**Records.** Off-repository: the 4,466 files under the manifest above, the completion record and the read-out
+under the hashes above, and the independent recompute. Nothing in `results/` is committed.
+
+**What this does NOT touch.** No `verdict:` line, no sealed clause, no hypothesis row. The page, the passage list, the
+configuration and the tools are unchanged. No entry is amended.
+
+**Consequences in this commit set.** `README.md`, one clause of the ledger paragraph; `CLAUDE.md`, the §16 clause, the
+entry list and two sentences in the State section; in the design, §16's heading and its last paragraph.
