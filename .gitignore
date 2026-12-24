@@ -18,3 +18,5 @@ mappers/*
 # KV dumps and model snapshots: acquired locally, never committed
 dumps/
 data/
+# A digest for people writing from this record, passed along outside git; never tracked. See AGENTS.md.
+/LEARNINGS.md
