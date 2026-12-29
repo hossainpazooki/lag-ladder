@@ -1,0 +1,6 @@
+# The suite, `tools/kimi_sitting.py check` or a ledger entry pins each of these files by the sha256 of its bytes, so git
+# must not rewrite their line endings on checkout. A new file pinned that way gets a line here.
+config/kimi_passages.json -text
+docs/2026-12-15-kimi-registration.md -text
+docs/2026-12-29-weight-change-by-tensor-step-1.csv -text
+docs/2026-12-29-weight-change-by-tensor-step-32.csv -text

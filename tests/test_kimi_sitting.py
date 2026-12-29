@@ -418,6 +418,17 @@ def test_check_refuses_a_page_whose_bytes_changed(ks, tmp_path):
     assert problems == ["docs/2026-12-15-kimi-registration.md does not hash to its configured sha256"]
 
 
+def test_git_keeps_the_pinned_files_bytes_where_it_converts_line_endings(ks):
+    cfg = ks.load_config(CONFIG)
+    tables = "docs/2026-12-29-weight-change-by-tensor-step-"
+    for path, sha in ((cfg.page, cfg.page_sha256), (cfg.passages, cfg.passages_sha256),
+                      (f"{tables}1.csv", "217928ee2b4c1ec7"), (f"{tables}32.csv", "77b4ec36d84f418e")):  # as 0048 pins them
+        # what a checkout would write with core.autocrlf on, `.gitattributes` applied
+        out = subprocess.run(["git", "-c", "core.autocrlf=true", "cat-file", "--filters", f"HEAD:{path}"], cwd=REPO,
+                             capture_output=True, check=True).stdout
+        assert hashlib.sha256(out).hexdigest().startswith(sha), path
+
+
 def _pod(ks, tmp_path, names=("base", "instruct-basecode", "instruct-owncode")):
     """Three checkpoint directories whose files hash to a config written for them."""
     kimi_cfg = {"num_hidden_layers": 27, "num_attention_heads": 32, "qk_nope_head_dim": 128, "qk_rope_head_dim": 64,
