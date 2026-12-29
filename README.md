@@ -161,10 +161,10 @@ registrations with their sealed predictions, the outcomes, the two closures, a l
 read-out of two descriptives the (C) registration names and of one median (0041), the registration of two
 descriptive runs on the own run, nothing sealed (0042), a listing of the entries the arXiv version of the paper
 cites (0043), the outcome of those two runs (0044), the registration of a sitting on Kimi Linear 48B-A3B by
-the sha256 of its page and of its frozen passage list (0045), the build of that sitting's tools (0046), and that
-sitting's outcome, nothing sealed (0047).
+the sha256 of its page and of its frozen passage list (0045), the build of that sitting's tools (0046), that
+sitting's outcome, nothing sealed (0047), and a read-out of the own run's weight change by tensor, nothing sealed (0048).
 Every number in it was recomputed from
-`results/` by a summarizer that refuses on any mismatch, and the score records behind the outcomes are
+`results/` by a summarizer that refuses on any mismatch (0048's readings from its two tables in `docs/`, by a test), and the score records behind the outcomes are
 retained off-repository with the hashes the entries state.
 
 **Citing.** For statistic (A), cite this repository at the commit that carries ledger entry 0010 (tag
@@ -173,7 +173,8 @@ For statistic (B), cite the commit that carries entry 0016 (tag `statistic-b-clo
 name 0015 for the ladder's numbers and 0011 for the statistic. For the own run, name 0018 for the numbers, 0017 for the
 registration and 0021 and 0023 for the controls on rollout text; for the second seed and the two other families, 0029,
 0032 and 0037; for the Instruct initialisation, 0039 (registered by 0035); for the noise readers and the prefix cut,
-0044 (registered by 0042; descriptive, nothing sealed).
+0044 (registered by 0042; descriptive, nothing sealed), read with 0048 for how the change is spread over tensors
+at steps 1 and 32.
 
 ## How the record stays auditable
 

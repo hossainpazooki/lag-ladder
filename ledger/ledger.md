@@ -2556,3 +2556,63 @@ configuration and the tools are unchanged. No entry is amended.
 
 **Consequences in this commit set.** `README.md`, one clause of the ledger paragraph; `CLAUDE.md`, the §16 clause, the
 entry list and two sentences in the State section; in the design, §16's heading and its last paragraph.
+
+### 0048 — 2026-12-29 — Read-out: the own run's weight change by tensor at g = 1 and g = 32, nothing sealed; per weight, no tensor changed more than 1.06 times the expected size of 0042's noise at g = 1, nor more than 1.36 times at g = 32
+
+prior-entries-sha256: 169dfd81e0e0a043500eb8cc2f5bf2b4b2a66363f7c92fb9928727fdc2f4552f
+
+**What is read.** How the change that 0018 and 0044 scored is spread over the 338 stored tensors (0017's run: Qwen2.5-1.5B,
+trainer seed 0). 0042 matched its noise to the size of the whole change and not to each tensor's, and 0044 names that
+as not separated. No model runs here and nothing is scored. The embedding and the output head are one stored tensor.
+
+**Known before it.** 0044's readings. From 0018's records and the public weights: per weight, the K projections had
+moved 1.04 to 1.06 times the root mean square change at every kept step, and layer 0's V projection 1.05 times at g = 1
+and 1.11 at g = 32, so the embedding was expected to have moved least. From the trainer's settings (`run_config.json` in
+0018's `ownrun-aux.tgz`: AdamW, learning rate 1e-6, no weight decay, no warmup): at step 1 no weight moves more than
+1e-6 before rounding, which is 1.05 times the root mean square change of 9.56e-7; after float32 rounding no weight
+passes 1.06 times it but 75 query and key bias values, which can reach 2.0 times, and no tensor does; by step 32 no
+weight has moved more than 4.04 times the root mean square change there, before rounding. Stated off-repository on
+2026-12-29 at 00:02 UTC, before the two trained files were fetched that day, and not sealed: no tensor over 1.05 at g =
+1, rounding aside, nor over 2 at g = 32.
+
+**Method.** `tools/weight_distance.py --by-tensor` (new here) divides each tensor's root mean square change per weight
+by the whole vector's. 0042 drew noise of one expected size for every weight, so the quotient is the tensor's change
+over that expected size. A draw's own size departs from it, by about 4% (one standard deviation) in a tensor of 256
+weights, 2% in one of 1,536 and 0.1% in the smallest matrix. Against seed 0 as drawn, regenerated off-repository
+(`956c7311…`), the greatest quotient is 1.144 at g = 1 and 1.392 at g = 32, in a bias vector and a layer norm. Step 0 is
+read from the public checkpoint the run started from (`Qwen/Qwen2.5-1.5B` at `8faed761`, weights `a961db72…`): cast to
+float32 and laid out as the kept steps are, it hashes to the digest 0042's seal carries for step 0 (`b8278aa1…`). The
+files of steps 1 and 32 hash to the seal's digests too, and the whole distances are the sealed ones, within one unit in
+the last digit of a float64.
+
+**Reading.** Change per weight over the noise's expected size, least to greatest over the tensors of each kind:
+
+| tensors | count | share of the weights | share of the squared change, g = 1 / 32 | g = 1 | g = 32 |
+|---|---|---|---|---|---|
+| the embedding | 1 | 15.12% | 8.32% / 8.90% | 0.742 | 0.767 |
+| attention and MLP matrices | 196 | 84.87% | 91.67% / 91.09% | 1.012 to 1.046 | 0.977 to 1.181 |
+| bias vectors | 84 | 0.004% | 0.004% / 0.004% | 0.885 to 1.046 | 0.814 to 1.330 |
+| layer norms | 57 | 0.006% | 0.006% / 0.007% | 0.998 to 1.059 | 1.007 to 1.359 |
+
+- At g = 1 the greatest is 1.059 (`layers.0.post_attention_layernorm.weight`). Fifteen tensors read over 1.05,
+  all layer norms, so the first limit above holds only with its allowance for rounding: a check off-repository
+  (`8771cbee…`) finds each of them within what a full step of 1e-6 comes to once rounded at its own weights.
+- At g = 32 the greatest is 1.359 (`layers.25.input_layernorm.weight`). None is over 2.
+- At both the least is the embedding, 0.742 and 0.767.
+
+**What it says.** The change is not concentrated in a few tensors: the embedding apart, none holds more than 1.1% of the
+squared change at either step. Each tensor's change was 0.74 to 1.06 times the size 0042's noise was drawn at for g = 1,
+and 0.77 to 1.36 times for g = 32. The embedding moved less than that noise did. The tables do not say what
+noise matched to each tensor would read; none was made. 0044's readings and their limits stand, and nothing here enters
+(B)'s statement of record.
+
+**Not read here.** Steps 2, 4, 8 and 16; how the change is arranged inside a tensor; the other runs.
+
+**What this does NOT touch.** No `verdict:` line, no sealed clause, no registered limit. No entry is amended.
+
+**Consequences in this commit set.** `tools/weight_distance.py` (the option; its record is unchanged);
+`docs/2026-12-29-weight-change-by-tensor-step-1.csv` (sha256 `217928ee2b4c1ec7…`) and `-step-32.csv` (`77b4ec36d84f418e…`);
+`tests/test_weight_distance.py`, which ties the two tables to the sealed distances, recomputes from them the figures of
+the Reading and of What it says, and checks that this entry states them. These figures come from the tables in `docs/`
+and that test, not from `results/` by a summarizer. A clause each in `README.md`,
+`CLAUDE.md` and `AGENTS.md`. The weights stay off-repository.

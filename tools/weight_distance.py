@@ -8,8 +8,14 @@ A spec is a local checkpoint directory, or `model_id@revision` (revision may be 
 Hub cache. The record carries the sha256 of every weight file read on each side, so a summarizer can tie the
 distance to the exact bytes the dumps' checkpoint manifests name. Tensors present on one side only are
 listed and excluded; a shape mismatch refuses.
+
+`--by-tensor TABLE.csv` also writes one row per floating tensor, by name: its element count, the writer's norm, the norm
+of its change, and `over_even`, its root mean square change per element over the whole vector's. Noise scaled over the
+whole vector to the same distance has over_even 1 in every tensor, up to its draw. Refuses when a tensor is on one side
+only. The record in --out is the same with and without it.
 """
 import argparse
+import csv
 import hashlib
 import json
 import sys
@@ -55,6 +61,7 @@ def main(argv=None) -> int:
     ap.add_argument("--writer", required=True)
     ap.add_argument("--reader", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--by-tensor", default=None, help="also write each tensor's change to this .csv")
     a = ap.parse_args(argv)
     wd, rd = resolve(a.writer), resolve(a.reader)
     writer = {k: v for k, v in tensors(wd) if v.is_floating_point()}
@@ -62,7 +69,7 @@ def main(argv=None) -> int:
     k_keys = [k for k in writer if "k_proj" in k]
     wk_sq = sum(float(writer[k].double().pow(2).sum()) for k in k_keys)
     d_sq, dk_sq, only_reader, worst = 0.0, 0.0, [], ("", 0.0)
-    seen = set()
+    seen, by_tensor = set(), {}
     for k, v in tensors(rd):
         if not v.is_floating_point():
             continue
@@ -76,10 +83,14 @@ def main(argv=None) -> int:
         d_sq += s
         if k in k_keys:
             dk_sq += s
-        rel = (s ** 0.5) / (float(writer[k].double().pow(2).sum()) ** 0.5 or 1.0)
+        w_norm = float(writer[k].double().pow(2).sum()) ** 0.5
+        by_tensor[k] = (v.numel(), w_norm, s ** 0.5)
+        rel = (s ** 0.5) / (w_norm or 1.0)
         if rel > worst[1]:
             worst = (k, rel)
     only_writer = sorted(set(writer) - seen)
+    if a.by_tensor and (only_writer or only_reader):
+        raise SystemExit(f"--by-tensor: tensors on one side only: writer {only_writer}, reader {only_reader}")
     rec = {"tool": "lag-ladder tools/weight_distance.py",
            "writer": {"spec": a.writer, "dir": str(wd), "files": {f.name: sha256_file(f) for f in sorted(wd.glob("*.safetensors"))}},
            "reader": {"spec": a.reader, "dir": str(rd), "files": {f.name: sha256_file(f) for f in sorted(rd.glob("*.safetensors"))}},
@@ -90,6 +101,16 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    if a.by_tensor:
+        even = (d_sq / sum(n for n, _, _ in by_tensor.values())) ** 0.5
+        table = Path(a.by_tensor)
+        table.parent.mkdir(parents=True, exist_ok=True)
+        with open(table, "w", encoding="utf-8", newline="") as f:
+            t = csv.writer(f, lineterminator="\n")
+            t.writerow(["tensor", "elements", "writer_norm", "delta_norm", "over_even"])
+            for k, (n, w_norm, d_norm) in sorted(by_tensor.items()):
+                t.writerow([k, n, repr(w_norm), repr(d_norm), repr(d_norm / n ** 0.5 / even if even else 0.0)])
+        print(f"wrote {table}: {len(by_tensor)} tensors")
     print(f"wrote {out}: rel delta all {rec['rel_delta_all']:.4e}, k_proj {rec['rel_delta_k_proj']}, "
           f"{len(seen)} tensors, only-writer {len(only_writer)}, only-reader {len(only_reader)}")
     return 0

@@ -43,7 +43,9 @@ nothing sealed (every noise reader at the float16 floor on every text, so T_roll
 768-token reading), and entry 0045 the registration of the sitting on Kimi Linear 48B-A3B (§16) by the sha256 of
 its page and of its frozen passage list, nothing sealed, and entry 0046 the build of that sitting's pod tool, its two-stage
 read-out and its configuration, nothing sealed, and entry 0047 the sitting's outcome, nothing sealed: two of the
-four sign tests pass and the claim needs all four, so it is not supported.
+four sign tests pass and the claim needs all four, so it is not supported, and entry 0048 the read-out of the own
+run's weight change by tensor at steps 1 and 32, nothing sealed: per weight, no tensor changed more than 1.06 and 1.36
+times the expected size of 0042's noise.
 
 The rules, the checks, the commands and the layout are in `AGENTS.md`, which this file imports above. This
 file keeps the entry list above, the State paragraph below, and between them the git rules for a Claude Code
@@ -167,4 +169,6 @@ amended limit. The run's chat `prompt_token_counts` recorded 2 (a key count; des
 sitting on 2026-12-17 at `b000998`, no halt or stop, all 20 passages complete; two of the four sign tests pass (Base
 reading Instruct's state, 15 and 19 of 20 with sets A and B; Instruct reading Base's, 8 and 14; the threshold 15), so
 the claim is not supported; the check of Instruct's own model file failed and is recorded. Nothing sealed; the records
-stay off-repository under the hashes 0047 states.
+stay off-repository under the hashes 0047 states. **0048 reads the own run's weight change by tensor** at steps 1 and 32
+(no model run, nothing sealed): per weight, 0.74 to 1.06 and 0.77 to 1.36 times the expected size of 0042's noise, least
+in the embedding; the two tables are in `docs/`. No noise matched by tensor was made or read.

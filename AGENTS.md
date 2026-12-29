@@ -157,7 +157,7 @@ cut over 768, the replicate beside 0018) · `summarize_kimi` (0046: the Kimi Lin
 records only for presence, checksums, alignment, finiteness and restore equality and writes the completion record that
 fixes the primary sample; `results` refuses unless that record and its sha256 still hold, then reads the sign tests, the
 secondary log-ratio and the descriptives, top tokens decoded from the pinned tokenizer files). `tools/` — `perturb_checkpoint.py`,
-`convert_bin_checkpoint.py`, `weight_distance.py`, `score_continuation.py` (the (B) scorer: injects a stale vs fresh
+`convert_bin_checkpoint.py`, `weight_distance.py` (`--by-tensor` also writes each tensor's change; 0048), `score_continuation.py` (the (B) scorer: injects a stale vs fresh
 cache, scores the continuation; `--text rollout` teacher-forces a stored continuation cut at `--length`; `--text agentic`
 scores a stored continuation exactly as `corpus`): run with the instrument's interpreter, import nothing from it.
 `score_hybrid.py` (§16, the October probe's scorer; 0045 registers the sitting's page, not this tool: the hybrid-state scorer for Kimi Linear — `shapes` | `dump` | `score`;
@@ -192,4 +192,4 @@ sitting's frozen passage list, not a run configuration), and `kimi_sitting.toml`
 and plan by sha256, revisions and hashes, stack and card, layers, geometry, October's rows).
 `ledger/` — `ledger.md`, `predictions/`. `results/fstar/` and
 `mappers/` — seal artifact roots, gitignored past their placeholders. `docs/` — the design doc; `docs/2026-12-15-kimi-registration.md`, the Kimi Linear sitting's registration page
-(0045); `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).
+(0045); `docs/2026-12-29-weight-change-by-tensor-step-<g>.csv`, the own run's change by tensor at steps 1 and 32 (0048); `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).
