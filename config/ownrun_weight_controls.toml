@@ -1,0 +1,97 @@
+# Controls on the own run's weight change, read on float32 caches (tools/weight_controls.py, lag_ladder.summarize_weight_controls).
+# Entry 0050 registers it: nothing sealed. The checkpoints' digests and distances are those 0042's seal carries
+# (ledger/predictions/ownrun-noise-cut.json); the noise digests are those of 0042's ten readers, from their records.
+[weight_controls]
+registered_by = "0050"
+results_dir = "results/ownrun_weight_controls"
+# a drawn reader's seed is the first 8 bytes of sha256("<key>/<arm>/<step>/<draw>"), halved; `whole` keeps 0042's 0, 1, 2
+seed_key = "0050"
+matrices = 197                 # tensors with two sides; the other 141 are vectors
+
+# readers per kept step: 66 in all
+[weight_controls.draws]
+trained = { "1" = 1, "2" = 1, "4" = 1, "8" = 1, "16" = 1, "32" = 1 }
+whole = { "1" = 3, "2" = 1, "4" = 1, "8" = 1, "16" = 1, "32" = 3 }
+equal = { "1" = 1, "32" = 1 }
+gauss = { "1" = 8, "32" = 8 }
+signs = { "1" = 8, "32" = 8 }
+rotation = { "1" = 8, "32" = 8 }
+
+# model.safetensors of each kept step
+[weight_controls.weights_sha256]
+"0" = "b8278aa181120b8a84dd5cbd9dcd333cf52b0d26f50c5a00f941021447bb104b"
+"1" = "df3d4f32dae04176020b4d88f303a252e27e5ac0da4da8ac03e6211ed078f28b"
+"2" = "0a01007d273540d7a2b168683bc320b0c6fd42d6673f51d557dc7b275b2caeb5"
+"4" = "29270d928a8926f26061f4c5ea562d6396d30dc36f9697c1e82f7912b92c9e74"
+"8" = "2d6190b9a137c9bc439db49875287521f39c8e766fd35115f6565bcce83cae60"
+"16" = "339f044bd8ee402f209d5a615f115d20dc520456d2e5d17825f3d7861fbe6d7a"
+"32" = "3a17bfe675ebbf11929ec41e6b22bd053889cd2673748e2dfa5984bf201e9ec5"
+
+# each kept step's whole-vector distance to step 0, to which 0042 scaled its noise
+[weight_controls.rel_norm]
+"1" = 2.2895683763734974e-05
+"2" = 3.518530054413405e-05
+"4" = 5.267686242230837e-05
+"8" = 7.476090097973842e-05
+"16" = 9.547494899946862e-05
+"32" = 0.00010494302565318275
+
+# model.safetensors of 0042's noise readers, by step and seed
+[weight_controls.noise_sha256]
+"1-0" = "068123b1821768f6c5c2020da0cfc8fb0f53f6120fa2d3dde1a5e4a3dd859ffc"
+"1-1" = "9c8dc067bac1a46871b377c920dbbb4a3d2c2062c303c65f60922eb4bb11f7a9"
+"1-2" = "e7e53b3c22cfd6fcf1210974f0922525b919003c0b54c910224b808e07badc11"
+"2-0" = "ca9b74ad9a985e3c2af943fe2645f73c41d460e1d494b127c6f14ccb49fc042a"
+"4-0" = "39b28cca4cf511cc2d96057e404bd5139da5855619240bbd9e39fb14bd646d57"
+"8-0" = "05c52b49d3df5899e714f2dc6a8ae0c7b783e8c142e8fd9a5db98ce1bea311cd"
+"16-0" = "158437f173435c4098989bde0be6d5d46e5bb11e7fb0b441a855e5e0250c8e3e"
+"32-0" = "f46b38b3c3eed7aaadf05cb670bfab21cbe1093756011e65cd4fcdf05764b88a"
+"32-1" = "f998919092135d4fcd7bebabf011311e524114151e0d3478b3905a2dbd8f5b99"
+"32-2" = "6880eaab00ca4c0ab666581d8d7b2d63768b28252fd6675b2d5ba5961f77c25a"
+
+# Halts. The sizes are relative, of a tensor's change or the whole change against the trained one; the spectrum is the
+# largest error of a singular value over the greatest one.
+[weight_controls.limits]
+matrix_size = 1e-4
+vector_size = 3e-2
+whole_size = 1e-4
+spectrum = 1e-4
+cosine_max = 1e-2              # of the whole of any control but `equal` with the trained change
+matrix_cosine_max = 5e-2       # the same, matrix by matrix
+vector_cosine_max = 0.5        # and vector by vector
+lean_max = 0.25                # rotation, signs and gauss: on the change's strongest direction, either side, over its own share
+single_size = 1e-3             # signs: what rounding takes from the sizes of a matrix's single weights (a vector's: vector_size)
+equal_cosine_off = 1e-3        # `equal` against its cosine with the trained change, computed before the tool was written
+floor_max = 1e-10              # step 0's float32 floor on either text; above it the run stops
+jitter = 1e-3                  # the noise that reads the floor, as a share of the distance of g = 1
+path_rel = 1e-2                # the trained readers on float16 caches against 0044's medians on the rollout text
+scrambled_min = 1e-1
+floor_factor = 2.0             # 0012: a median within this many times its floor is at the floor
+
+[weight_controls.limits.equal_cosine]
+"1" = 0.9832
+"32" = 0.8210
+
+[weight_controls.limits.path]
+"1" = 0.004679167565800127
+"2" = 0.013028780510670204
+"4" = 0.029368441050166175
+"8" = 0.06379286030155351
+"16" = 0.08881107928823914
+"32" = 0.08913696434516138
+
+[[weight_controls.texts]]
+name = "rollout"
+tokens = "qwen2.5-1.5b-ownrun_rollout_n10_seed0.npy"
+tokens_sha256 = "7d6dec47ad87a6860094287f736ebbe44582864c2ba2918a927e5851025e80de"
+spans = "qwen2.5-1.5b-ownrun_rollout_n10_seed0.spans.json"
+spans_sha256 = "e631fd845aa7838186f5feebda66f13bb725b59d0cc7e8841e1a23639a977f15"
+rows = [0, 10]
+
+[[weight_controls.texts]]
+name = "corpus"
+tokens = "qwen2.5-1.5b-to-instruct_n50_len1024_seed0.npy"
+tokens_sha256 = "01bd7698f7413ab9a3b6958991487bbba626f5a8cc4f24142cd22091d96af747"
+rows = [40, 50]
+prefix_len = 768
+length = 1024

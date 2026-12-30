@@ -95,6 +95,7 @@ Statistic (A) needs no generation. It is read from cache dumps alone by the pinn
   readers at steps 1, 2, 4, 8, 16 and 32 reading the step-0 cache. It ran again on a second trainer seed (0028,
   0029), on Llama-3.2-3B (0031, 0032) and SmolLM3-3B-Base (0034, 0037), and from an Instruct initialisation
   (0035, 0039); two descriptive runs on it, noise readers and a prefix cut, were registered by 0042 and read by 0044.
+  Controls on its weight change at a fixed size are registered by 0050 and have not run.
 
 ## Result and status
 
@@ -163,7 +164,8 @@ descriptive runs on the own run, nothing sealed (0042), a listing of the entries
 cites (0043), the outcome of those two runs (0044), the registration of a sitting on Kimi Linear 48B-A3B by
 the sha256 of its page and of its frozen passage list (0045), the build of that sitting's tools (0046), that
 sitting's outcome, nothing sealed (0047), a read-out of the own run's weight change by tensor, nothing sealed (0048), and
-a read-out of the share of (C)'s FRESH completions that reached the token cap, nothing sealed (0049).
+a read-out of the share of (C)'s FRESH completions that reached the token cap, nothing sealed (0049), and the registration
+and build of controls on the own run's weight change, nothing sealed and not yet run (0050).
 Every number in it was recomputed from
 `results/` by a summarizer that refuses on any mismatch (0048's readings from its two tables in `docs/`, by a test), and the score records behind the outcomes are
 retained off-repository with the hashes the entries state.

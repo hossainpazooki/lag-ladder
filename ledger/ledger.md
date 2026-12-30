@@ -2655,3 +2655,100 @@ rate, which it does not.
 
 **Consequences in this commit set.** `src/lag_ladder/summarize_task.py` and `tests/test_summarize_task.py` (the key and its
 test); `README.md` and `CLAUDE.md`, a clause or two each.
+
+### 0050 — 2026-12-30 — Registration and build: random signs, a random rotation and noise matched by tensor against the own run's weight change at g = 1 and 32, and 0042's noise again at every kept step, all read on float32 caches; nothing sealed
+
+prior-entries-sha256: fe3f7e57f059f18bceb09ada4196dacc21273d8ad6ddb5b6a68f2e053ec8c188
+
+**Registers** 66 readers on the own run of 0017 and 0018 (Qwen2.5-1.5B, trainer seed 0), in
+`config/ownrun_weight_controls.toml` (`registered_by = "0050"`), and builds what makes and reads them. No control arm had
+been read when this entry was written, and no GPU machine had been requested. 0044 found every noise reader at the float16
+floor, so its trained-over-noise ratios are lower bounds, and 0042's noise was not matched to each tensor (0048). This run
+asks two things: what those ratios are once the floor is out of the way, and, at a fixed size in every tensor, what the
+trained change's reading owes to the sizes of its single weights, to its spectrum and to its directions.
+
+**The readers.** D is a tensor's change from step 0 to step g. A reader is step 0 plus X, rounded to float32:
+
+| arm | X | what it keeps of D | steps | draws at each |
+|---|---|---|---|---|
+| trained | D | everything | 1, 2, 4, 8, 16, 32 | 1 |
+| whole | 0042's noise, seeds 0 to 2 | the size of the whole change | 1 and 32; 2, 4, 8, 16 | 3; 1 |
+| equal | c · sign(D) | the sign of every weight, the size of every tensor | 1, 32 | 1 |
+| gauss | Gaussian noise | the size of every tensor | 1, 32 | 8 |
+| signs | D with a random sign per weight | the size of every weight | 1, 32 | 8 |
+| rotation | U D Vᵀ, U and V uniform orthogonal | the singular values of every matrix | 1, 32 | 8 |
+
+A bias or norm vector is a one-column matrix, so its rotation is a uniform direction at its norm, as in `gauss`. A weight
+that did not change (0.007% at g = 1, 0.016% at g = 32) stays unchanged under `signs` and `equal`. At steps 2 to 16 there is
+one noise draw, so a size without a spread.
+
+**Reading.** (B1) as 0042 reads it, writer step 0, on the ten rollout sequences of 0017 and on the held-out corpus
+(sequences 40 to 49, 768-token prefix). Both caches stay in memory in float32, and KL is summed in float64. The trained
+readers are read a second time with both caches rounded to float16, as the instrument stores them, so that the change of
+path has a number of its own. On-path is not read: its continuations differ between readers. Per arm the read-out gives
+every draw, their mean, least and greatest, and takes ratios on the means. Two of `rotation`, `gauss` and `signs` are
+called different only if no draw of one lies among the draws of the other. For two equal arms of eight that happens by
+chance in 1.6e-4 of cases, and at most in 0.002 for the twelve comparisons together (three pairs, two steps, two texts).
+`gauss` over `whole`, eight draws against three, is given without a verdict. A median within 2 times its reader's floor is
+at the floor (0012). In a ratio such a draw counts as 2 times its floor, which makes the ratio a bound; with one on each
+side the ratio is unread, and an arm with one is not called different from any other.
+
+**The floor** is read twice, and the larger reading counts: for every reader, its own cache from one pass of the prefix
+against the same from two; and once for the run, step 0 plus 0042's kind of noise at a thousandth of the distance of g =
+1, read as a reader is, so that rounding falls on both caches and the change itself is far below any reader's.
+
+**Known before.** 0044's and 0048's readings. In the stored weights, over the 196 attention and MLP matrices, D has a
+stable rank (squared Frobenius norm over squared spectral norm) of 4.2 to 32.8 at g = 1 and 2.0 to 19.3 at g = 32, and c ·
+sign(D) has a cosine of 0.983 and 0.821 with the whole of D. One trial draw of `signs`, `rotation` and `gauss` at each
+step, not among the registered seeds and never read by a model, kept every matrix's size within 5.3e-6, and the rotation
+its spectrum within 1.6e-5 of the greatest singular value; over 128 trial rotations of 16 matrices, the most concentrated
+among them, the greatest share on D's strongest direction was 0.077 of D's own, and 0.022 over 84 trial draws each of
+`signs` and `gauss`. On step 0 and the rollout text, on a CPU, the float16 floor read 2.2e-7 and the float32 floor
+3.5e-12, one pass against two. 0015's Qwen noise reading at 1e-2, taken down by the square law, gives 1.7e-9 at g = 1 and
+3.6e-8 at g = 32 on corpus. These are off-repository checks, not readings of this ledger.
+
+**Expected, stated before any arm is read and not sealed.** `rotation`, `signs` and `gauss` read within 3 times of each
+other at both steps on both texts; if a sequence's reading is quadratic in X, `rotation` and `gauss` have the same mean on
+it, which does not by itself fix their medians over sequences. `trained` reads over 1,000 times each of them on the rollout
+text and 50 to 500 times on corpus. Then neither the sizes nor the spectrum of the change gives its reading without its
+directions. If `rotation` reads far above `gauss`, the spectrum carries a part of it.
+
+**Halts.** Before a reader is scored: a matrix off its size by more than 1e-4 relative, a vector by 3e-2 (`whole` is
+held to neither; a vector is rescaled up to five times after rounding, but not under `signs`), the whole change by 1e-4;
+under `signs`, rounding that takes more than 1e-3 from the sizes of a matrix's single weights, or 3e-2 from a vector's;
+under `rotation`, a singular value off by more than 1e-4 of the greatest; a control other than `equal` with a cosine
+with D over 1e-2 as a whole, 5e-2 in a matrix or 0.5 in a vector; a matrix of `rotation`, `signs` or `gauss` that puts
+on D's strongest direction, on either side, over 0.25 of the share D has there, as one turned on one side only, or given
+one sign a row, would (both read 1); `equal` off its cosine with D, 0.983 and 0.821, by more than 1e-3; a trained
+reader, or one of 0042's, whose weights do not have the recorded digest; any weight that reads back from the model other
+than it was made. 0013 found the draw fixed by platform and torch build, so the run uses 0044's torch; a noise digest
+that still differs stops the run and is ruled on, not passed over. After each trained reader: its float16 reading on the
+rollout text off 0044's by more than 1%; identity not 0; a scrambled median under 0.1. A floor at step 0 over 1e-10 on
+either text stops the run before any other reader is made. There is no float64 fallback: the model's norms and rotary
+angles compute in float32 whatever the dtype of its weights, so a float64 floor would look lower than it is. A run that
+is resumed refuses unless its files, versions and card are the first part's.
+
+**Build.** `tools/weight_controls.py` makes each reader in memory and scores it with `score_continuation.py`'s cache
+injection. It runs no path of the instrument and only borrows its interpreter, so it does not call the upstream gate; it is
+the second such tool after 0046's. It refuses unless this entry, the configuration, the tool and the scorer are committed as
+they stand and every checkpoint and token file has its registered digest. `lag_ladder.summarize_weight_controls` recomputes
+the read-out from the per-token records. Tests of both, the tool's on a two-layer model: its trained reading equals one made
+without the tool, its `whole` weights are those of `perturb_checkpoint.py`, byte for byte, and a run cut short ends as one
+that was not.
+
+**Run.** One sitting on one A40, as 0044's. A smoke reads step 0's floor and the six trained readers and makes one of
+0042's noise readers for its digest without reading it; the rest follows only after that. The records go off-repository
+under hashes, and an outcome entry reads them.
+
+**Not separated.** How large the single changes are, by `signs` over `gauss`. The cosine of c · sign(D) with D is 1 for
+changes of one size and 0.798 for sizes spread as a Gaussian's; it is 0.983 at g = 1 and 0.821 at g = 32. At g = 1
+`signs` is nearly noise of one size, with few large changes to place, so the pair differs mostly in the spread of the
+sizes, to which the mean of a quadratic reading is blind. At g = 32 the sizes are spread almost as those of `gauss`, and
+the pair tests where the large changes sit, hardly how large they are. Which directions matter, and which tensors. One
+run, one model, one trainer seed; between steps 1 and 32 no control but one draw of 0042's noise. The rollout and the
+corpus text differ in task, format and origin (0042).
+
+**What this does NOT touch.** No `verdict:` line, no sealed clause, no registered limit. No entry is amended.
+
+**Consequences in this commit set.** The tool, the summarizer, the configuration and two test files; in `AGENTS.md` the
+second exception to the upstream-gate rule, the commands and the layout; a clause each in `README.md` and `CLAUDE.md`.
