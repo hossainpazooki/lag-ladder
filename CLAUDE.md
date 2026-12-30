@@ -45,7 +45,9 @@ its page and of its frozen passage list, nothing sealed, and entry 0046 the buil
 read-out and its configuration, nothing sealed, and entry 0047 the sitting's outcome, nothing sealed: two of the
 four sign tests pass and the claim needs all four, so it is not supported, and entry 0048 the read-out of the own
 run's weight change by tensor at steps 1 and 32, nothing sealed: per weight, no tensor changed more than 1.06 and 1.36
-times the expected size of 0042's noise.
+times the expected size of 0042's noise, and entry 0049 the read-out, on the record 0027 read, of the share of FRESH
+completions that reached the 256-token cap, which 0025 names and 0027 does not state, for which `summarize_task` gains
+a key.
 
 The rules, the checks, the commands and the layout are in `AGENTS.md`, which this file imports above. This
 file keeps the entry list above, the State paragraph below, and between them the git rules for a Claude Code
@@ -171,4 +173,6 @@ reading Instruct's state, 15 and 19 of 20 with sets A and B; Instruct reading Ba
 the claim is not supported; the check of Instruct's own model file failed and is recorded. Nothing sealed; the records
 stay off-repository under the hashes 0047 states. **0048 reads the own run's weight change by tensor** at steps 1 and 32
 (no model run, nothing sealed): per weight, 0.74 to 1.06 and 0.77 to 1.36 times the expected size of 0042's noise, least
-in the embedding; the two tables are in `docs/`. No noise matched by tensor was made or read.
+in the embedding; the two tables are in `docs/`. No noise matched by tensor was made or read. **0049 reads FRESH's cap
+rates** on 0027's record (no model run, nothing sealed): 0.701, 0.782, 0.917, 0.908, 0.958 and 0.767 at g = 1 … 32. STALE's,
+which 0027 states, are higher at g = 1, 2 and 32 and lower at g = 4, 8 and 16.

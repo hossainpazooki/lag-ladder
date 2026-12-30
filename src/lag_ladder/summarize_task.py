@@ -66,6 +66,11 @@ def no_answer_rate(answers) -> float:
     return float(sum(x is None for x in a) / len(a)) if a else 0.0
 
 
+def cap_rate(rows: dict[int, dict]) -> float:
+    """The share of an arm's completions that reached the token cap (`reached_cap`: max_new tokens, the last no end token)."""
+    return float(sum(bool(r["reached_cap"]) for r in rows.values()) / len(rows))
+
+
 def _ranks(x: np.ndarray) -> np.ndarray:
     order = np.argsort(x, kind="mergesort")
     ranks = np.empty(x.size, dtype=np.float64)
@@ -145,7 +150,7 @@ def _arm_stats(fresh: dict[int, dict], arm: dict[int, dict], cfg: TaskConfig) ->
             "flip_rate": flip_rate([arm[i]["answer"] for i in idx], [fresh[i]["answer"] for i in idx]),
             "flip_ci_low": fi["ci_low"], "flip_ci_high": fi["ci_high"],
             "no_answer_rate": no_answer_rate([arm[i]["answer"] for i in idx]),
-            "cap_rate": float(sum(bool(arm[i]["reached_cap"]) for i in idx) / len(idx)),
+            "cap_rate": cap_rate(arm),
             "mean_first_divergence": (float(np.mean(divs)) if divs else None),
             "diverged_rate": float(len(divs) / len(idx)),
             # an answer is read from the completion, so a flip between two equal completions is a fault in the record
@@ -191,6 +196,7 @@ def summarize(cfg: TaskConfig, root: Path | None = None, out: Path | None = None
         if floor_rate is None or abs(floor_rate - ctl["floor_flip_rate"]) > 1e-12 or ident != ctl["identity_flips"]:
             raise _refuse(f"{j['reader']}: the controls recomputed from the records differ from run.json")
         lag = {"n": len(fresh), "acc_fresh": float(100.0 * np.mean([fresh[i]["correct"] for i in fresh])),
+               "cap_rate_fresh": cap_rate(fresh),
                "controls": {"n": len(f32), "floor_flip_rate": floor_rate,
                             "floor_passed": floor_rate <= float(cfg.controls["floor_max_flip_rate"]),
                             "identity_flips": ident, "identity_passed": ident == 0},
@@ -286,7 +292,8 @@ def render(s: dict) -> str:
                      f"not run: {', '.join(r for r in reg if r not in ran)}")
     for reader, lag in s["lags"].items():
         c = lag["controls"]
-        lines.append(f"reader {reader}: n {lag['n']} acc_fresh {lag['acc_fresh']:.1f}; floor flip {c['floor_flip_rate']:.3f} "
+        lines.append(f"reader {reader}: n {lag['n']} acc_fresh {lag['acc_fresh']:.1f} cap_fresh {lag['cap_rate_fresh']:.3f}; "
+                     f"floor flip {c['floor_flip_rate']:.3f} "
                      f"{'ok' if c['floor_passed'] else 'FAILED'}; identity {'ok' if c['identity_passed'] else 'FAILED'}; "
                      f"positive controls {'fire' if lag['positive_controls_fire'] else 'DO NOT FIRE'}"
                      + ("" if lag["evaluable"] else "  -> UNEVALUABLE"))

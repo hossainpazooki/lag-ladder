@@ -1,5 +1,6 @@
 """summarize_task's statistics (design §15): the paired accuracy difference with its seeded paired bootstrap, the
 (C) bands, the flip and no-answer rates, and the rank correlation with the per-prompt (B1). Pure; no run on disk."""
+import hashlib
 import json
 
 import numpy as np
@@ -145,6 +146,33 @@ def test_arm_stats_reads_a_median_that_is_not_the_mean_and_counts_flips_between_
     arm[0]["b1_fresh_path"] = None
     s = st._arm_stats(fresh, arm, cfg)
     assert s["median_b1_fresh_path"] is None and s["rank_correlation_b1"] is None
+
+
+def test_summary_reads_the_cap_rate_of_the_fresh_arm_from_the_fresh_records(tmp_path):
+    from types import SimpleNamespace
+    cfg = SimpleNamespace(registered_by="0000", upstream_sha="0" * 40, seed=0, seal="none", results_dir=tmp_path / "results" / "t",
+                          rule={"bootstrap_reps": 50, "holds_abs_max": 1.0, "holds_ci_abs_max": 2.0, "degrades_max": -5.0,
+                                "degrades_ci_max": -2.0, "control_min_flip_rate": 0.5}, controls={"floor_max_flip_rate": 0.01})
+    d = cfg.results_dir / "readers" / "g1"
+    d.mkdir(parents=True)
+    capped = {"fresh": 3, "fresh2": 3, "fresh32": 4, "stale": 1, "near": 2, "far": 5}      # of 5; the floor arm differs
+    shas = {}
+    for arm, k in capped.items():
+        wrong = arm in ("near", "far")
+        rows = [{"schema": "task-record-v2", "index": i, "reached_cap": i < k, "answer": "9" if wrong else "7",
+                 "correct": not wrong, "completion_sha256": "x", "first_divergence": None} for i in range(5)]
+        (d / f"{arm}.jsonl").write_bytes("".join(json.dumps(r) + "\n" for r in rows).encode())
+        shas[f"{arm}.jsonl"] = hashlib.sha256((d / f"{arm}.jsonl").read_bytes()).hexdigest()
+    eq = {"passed": True, "max_abs_diff": 0.0, "limit": 1.0, "max_rel_diff": 0.0, "b1_rel_gap": 0.0}
+    (cfg.results_dir / "run.json").write_text(json.dumps({
+        "registered_by": "0000", "upstream_sha": "0" * 40, "equivalence": eq,
+        "jobs": [{"kind": "cells", "reader": "g1", "dir": "readers/g1", "done": True, "files_sha256": shas}],
+        "controls": {"g1": {"floor_flip_rate": 0.0, "identity_flips": 0}}}), encoding="utf-8")
+    s = st.summarize(cfg)
+    lag = s["lags"]["g1"]
+    assert lag["cap_rate_fresh"] == pytest.approx(3 / 5)
+    assert {a: lag["arms"][a]["cap_rate"] for a in lag["arms"]} == pytest.approx({"stale": 1 / 5, "near": 2 / 5, "far": 1.0})
+    assert "cap_fresh 0.600" in st.render(s)
 
 
 def test_summary_marks_a_lag_unevaluable_when_a_positive_control_flips_too_few_answers(repo, seal_cfg):

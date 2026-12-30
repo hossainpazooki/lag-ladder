@@ -162,7 +162,8 @@ read-out of two descriptives the (C) registration names and of one median (0041)
 descriptive runs on the own run, nothing sealed (0042), a listing of the entries the arXiv version of the paper
 cites (0043), the outcome of those two runs (0044), the registration of a sitting on Kimi Linear 48B-A3B by
 the sha256 of its page and of its frozen passage list (0045), the build of that sitting's tools (0046), that
-sitting's outcome, nothing sealed (0047), and a read-out of the own run's weight change by tensor, nothing sealed (0048).
+sitting's outcome, nothing sealed (0047), a read-out of the own run's weight change by tensor, nothing sealed (0048), and
+a read-out of the share of (C)'s FRESH completions that reached the token cap, nothing sealed (0049).
 Every number in it was recomputed from
 `results/` by a summarizer that refuses on any mismatch (0048's readings from its two tables in `docs/`, by a test), and the score records behind the outcomes are
 retained off-repository with the hashes the entries state.

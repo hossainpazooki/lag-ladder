@@ -2616,3 +2616,42 @@ noise matched to each tensor would read; none was made. 0044's readings and thei
 the Reading and of What it says, and checks that this entry states them. These figures come from the tables in `docs/`
 and that test, not from `results/` by a summarizer. A clause each in `README.md`,
 `CLAUDE.md` and `AGENTS.md`. The weights stay off-repository.
+
+### 0049 — 2026-12-30 — Read-out: on the record 0027 read, the share of FRESH completions that reached the 256-token cap, a descriptive 0025 names and 0027 does not state: 0.701, 0.782, 0.917, 0.908, 0.958 and 0.767 at g = 1, 2, 4, 8, 16 and 32; nothing sealed
+
+prior-entries-sha256: 72a69ff50e499b53b4241de5e6009b9f5112aa985f106e463adfb6b0b5e663c3
+
+**Reads** the record of the sitting that 0025 registered and 0027 read (results tar `8e0c2381…`, Hub `ownrun-task/`).
+Nothing ran under this entry. 0025 names "cap and no-answer rates per arm" among its descriptives, not sealed; of the cap
+rates 0027 states STALE's alone. This entry puts FRESH's beside them. It is a read-out after the fact: 0027's readings were
+known, 0025's probes had read the step-32 policy at 48 of 64 at the cap, and the counts below were seen before the entry
+was written. `summarize_task` gains one key per reader in this commit set, `cap_rate_fresh`, with a test. Recomputed from
+the records, every value 0027 read from the summary is unchanged.
+
+**What the record holds.** For each prompt, reader and arm, `reached_cap`: the completion ran to 256 tokens and the last of
+them is no end token. FRESH is `fresh.jsonl`; its share correct is the one 0027 states, 5.5% at g = 1 and 12.3% at g = 32.
+`fresh2.jsonl` is the identity control, FRESH generated a second time: the same completion on every prompt.
+`fresh32.jsonl` is the floor control, FRESH from the cache not rounded through float16: its count is within 2 of FRESH's
+at every reader (counted from the records, not by the summarizer). The table uses neither. Completions that reached the
+cap, of 1,319 prompts:
+
+| g | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|
+| FRESH | 925 | 1031 | 1209 | 1197 | 1263 | 1012 |
+| share | 0.701 | 0.782 | 0.917 | 0.908 | 0.958 | 0.767 |
+| STALE | 1211 | 1149 | 1119 | 1080 | 1110 | 1131 |
+| share | 0.918 | 0.871 | 0.848 | 0.819 | 0.842 | 0.857 |
+| STALE − FRESH, in points | +21.7 | +8.9 | -6.8 | -8.9 | -11.6 | +9.0 |
+
+**What it says and does not say.** The STALE shares are the ones 0027 states. The difference changes sign over the updates:
+STALE reached the cap more often than FRESH at g = 1, 2 and 32, and less often at g = 4, 8 and 16. No interval is
+computed, and nothing is concluded here about the effect of the stale cache. Descriptive throughout, under the limits 0027
+states: greedy output, one seed, one model, one task.
+
+**Not stated here.** NEAR's and FAR's cap rates and NEAR's no-answer rate, which the summary holds, and FRESH's no-answer
+rate, which it does not.
+
+**What this does NOT touch.** No `verdict:` line, no seal, no registered limit. No entry is amended.
+
+**Consequences in this commit set.** `src/lag_ladder/summarize_task.py` and `tests/test_summarize_task.py` (the key and its
+test); `README.md` and `CLAUDE.md`, a clause or two each.
