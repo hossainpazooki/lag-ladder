@@ -1,4 +1,4 @@
-"""The read-out of ledger 0050 (descriptive, nothing sealed): controls on the own run's weight change, read on float32 caches.
+"""The read-out of ledger 0050, as amended by 0051 (descriptive, nothing sealed): controls on the own run's weight change, read on float32 caches.
 Every number is recomputed here from the per-token values in the readers' records
 (`tools/weight_controls.py`), and a record that is missing, short, twice there or outside a registered limit is refused.
 
@@ -11,6 +11,9 @@ A reader within `floor_factor` of its floor is at the floor (0012); its floor is
 against two) and step 0's under jitter. Such a draw counts as `floor_factor` times its floor where an arm with it bounds a
 ratio: over it the ratio is a lower bound, under it an upper bound, and with one on each side it is unread and no arm is called
 different.
+Per arm it names the matrix and the vector that miss their size most, and what that miss moves the part of a quadratic reading
+that the tensor carries alone (0051). Where a reader has a vector further off than `vector_size`, it is named and the arms, the
+ratios and the comparisons are given a second time without such readers. `--earlier DIR` sets the readers beside those of a run that ended early: same weights, and the ratio of the values.
 """
 import argparse
 import hashlib
@@ -29,6 +32,7 @@ SINGLE = ("trained", "equal")
 CONTROLS = ("equal", "whole", "gauss", "signs", "rotation")
 LIMITS = (("matrix", "matrix_size"), ("vector", "vector_size"), ("spectrum", "spectrum"), ("lean", "lean_max"),
           ("cosine", "matrix_cosine_max"), ("vector_cosine", "vector_cosine_max"), ("single", "single_size"), ("vector_single", "vector_size"))
+OWN_SIZE = {("equal", "matrix"): "equal_matrix_size", ("gauss", "vector"): "drawn_vector_size", ("rotation", "vector"): "drawn_vector_size"}      # 0051
 HELD = {"trained": (), "whole": ("cosine",), "equal": ("matrix",), "gauss": ("matrix", "lean", "cosine"),
         "signs": ("matrix", "lean", "cosine", "single"), "rotation": ("matrix", "lean", "cosine", "spectrum")}
 PAIRS = (("rotation", "gauss"), ("signs", "gauss"), ("signs", "rotation"))
@@ -71,7 +75,7 @@ def read_reader(rec: dict, name: str, plan: tuple, cfg: dict, jitter: dict) -> d
         raise _refuse(f"{name}: the record is not this reader's")
     if made["seed"] != seed_of(arm, step, draw, cfg["seed_key"]):
         raise _refuse(f"{name}: not the registered seed")
-    over = [k for k, lk in LIMITS if not made["worst"][k][0] <= lim[lk]]
+    over = [k for k, lk in LIMITS if not made["worst"][k][0] <= lim[OWN_SIZE.get((arm, k), lk)]]
     if over or not made["whole_size_miss"] <= lim["whole_size"]:
         raise _refuse(f"{name}: outside a registered limit ({', '.join(over) or 'whole'})")
     unheld = [k for k in HELD[arm] if made["worst"][k][2] != cfg["matrices"]]
@@ -111,7 +115,7 @@ def read_reader(rec: dict, name: str, plan: tuple, cfg: dict, jitter: dict) -> d
                 raise _refuse(f"{name}: the scrambled cache reads under {lim['scrambled_min']} on {t['name']}")
     if arm == "trained" and not abs(texts["rollout"]["float16"] / lim["path"][str(step)] - 1) <= lim["path_rel"]:
         raise _refuse(f"{name}: the float16 path does not give 0044's reading")
-    return {"texts": texts, "made": made, "seen": seen}
+    return {"name": name, "texts": texts, "made": made, "seen": seen}
 
 
 def arm_of(readers: list[dict], text: str) -> dict:
@@ -136,6 +140,42 @@ def apart(a: dict, b: dict) -> bool | None:
     return a["least"] > b["greatest"] or b["least"] > a["greatest"]
 
 
+def compare(at: dict, text: str) -> dict:
+    """The arms on one text, the ratios and the comparisons, from the readers given."""
+    arms = {a: arm_of(rs, text) for a, rs in at.items() if rs}
+    return {"arms": arms, "trained_over": {a: ratio(arms["trained"], arms[a]) for a in CONTROLS if a in arms},
+            "gauss_over_whole": ratio(arms["gauss"], arms["whole"]) if "gauss" in arms and "whole" in arms else None,
+            "pairs": {f"{a}/{b}": {**ratio(arms[a], arms[b]), "apart": apart(arms[a], arms[b])}
+                      for a, b in PAIRS if a in arms and b in arms}}
+
+
+def size_misses(readers: list[dict]) -> dict:
+    """Over an arm's readers, the matrix and the vector furthest off their size, and what that moves a square: (1 + miss)^2 - 1."""
+    out = {}
+    for kind in ("matrix", "vector"):
+        miss, name = max((r["made"]["worst"][kind][:2] for r in readers), key=lambda x: x[0])
+        out[kind] = {"tensor": name, "miss": miss, "moves": (1 + miss) ** 2 - 1}
+    return out
+
+
+def beside(cfg: dict, results: Path, earlier: Path) -> dict:
+    """{reader: {text: value here over value there}} for every reader the earlier run has on record. Not a part of any arm."""
+    out = {}
+    for p in sorted((earlier / "readers").glob("*.json")):
+        a, b = (json.loads((d / "readers" / p.name).read_text(encoding="utf-8")) for d in (results, earlier))
+        if a["made"]["weights_sha256"] != b["made"]["weights_sha256"]:
+            raise _refuse(f"{p.stem}: the earlier run read other weights")
+        out[p.stem] = {}
+        for t in (x["name"] for x in cfg["texts"]):
+            x, y = ([r for r in rec["rows"] if r["text"] == t] for rec in (a, b))
+            if [(r["seq"], r["row_sha256"], r["prefix_len"], r["tokens"]) for r in x] != [(r["seq"], r["row_sha256"], r["prefix_len"], r["tokens"]) for r in y]:
+                raise _refuse(f"{p.stem}: the earlier run read other tokens on {t}")
+            out[p.stem][t] = _median(x, "kl") / _median(y, "kl")
+    if not out:
+        raise _refuse(f"no reader on record in {earlier}")
+    return out
+
+
 def summarize(cfg: dict, results: Path) -> dict:
     env = json.loads((results / "run.json").read_text(encoding="utf-8"))
     if env.get("schema") != SCHEMA or env["registered_by"] != cfg["registered_by"]:
@@ -158,16 +198,16 @@ def summarize(cfg: dict, results: Path) -> dict:
         at = {arm: [got[n] for n, (a, s, _) in plan.items() if (a, s) == (arm, g)] for arm in ("trained",) + CONTROLS}
         made = at["trained"][0]["made"]
         row = {"unchanged_share": made["unchanged"] / made["weights"], "texts": {},
-               "cosine_equal": at["equal"][0]["made"]["cosine_with_trained"] if at["equal"] else None}
+               "cosine_equal": at["equal"][0]["made"]["cosine_with_trained"] if at["equal"] else None,
+               "size_misses": {a: size_misses(rs) for a, rs in at.items() if rs and a not in ("trained", "whole")}}
+        off = sorted(n for n, (a, s, _) in plan.items() if s == g and a in CONTROLS and a != "whole"
+                     and got[n]["made"]["worst"]["vector"][0] > cfg["limits"]["vector_size"])
+        near = {a: [r for r in rs if r["name"] not in off] for a, rs in at.items()}
+        row["vector_off"] = off
         for t in (x["name"] for x in cfg["texts"]):
-            arms = {a: arm_of(rs, t) for a, rs in at.items() if rs}
             tr = at["trained"][0]["texts"][t]
-            row["texts"][t] = {
-                "arms": arms, "trained_float16": tr["float16"], "trained_floor": tr["floor"], "trained_float16_floor": tr["float16_floor"],
-                "trained_over": {a: ratio(arms["trained"], arms[a]) for a in CONTROLS if a in arms},
-                "gauss_over_whole": ratio(arms["gauss"], arms["whole"]) if "gauss" in arms else None,
-                "pairs": {f"{a}/{b}": {**ratio(arms[a], arms[b]), "apart": apart(arms[a], arms[b])}
-                          for a, b in PAIRS if a in arms and b in arms}}
+            row["texts"][t] = {"trained_float16": tr["float16"], "trained_floor": tr["floor"], "trained_float16_floor": tr["float16_floor"],
+                               **compare(at, t), "without_vector_off": compare(near, t) if off else None}
         out["steps"][str(g)] = row
     return out
 
@@ -178,6 +218,8 @@ def render(s: dict) -> str:
     lines = [f"{s['readers']} readers; step 0 floor {s['run']['step_0_floor']}"]
     for g, row in s["steps"].items():
         lines.append(f"g={g}: unchanged weights {row['unchanged_share']:.4%}")
+        for a, m in row["size_misses"].items():
+            lines.append(f"  {a} is off its size by at most " + ", ".join(f"{x['miss']:.2e} in a {k} ({x['tensor']}; moves its square by {x['moves']:.2e})" for k, x in m.items()))
         for t, x in row["texts"].items():
             lines.append(f"  {t}: trained {x['arms']['trained']['mean']:.4e} (float16 caches {x['trained_float16']:.4e})")
             for a, v in x["arms"].items():
@@ -188,17 +230,26 @@ def render(s: dict) -> str:
                 lines.append(f"    {k} {f(v)}: { {True: 'apart', False: 'the draws overlap', None: 'at the floor, no verdict'}[v['apart']]}")
             if x["gauss_over_whole"]:
                 lines.append(f"    gauss/whole {f(x['gauss_over_whole'])}, no verdict")
+            if x["without_vector_off"]:
+                w = x["without_vector_off"]
+                lines.append(f"    without {', '.join(row['vector_off'])}: " + ", ".join(f"{a} {w['arms'][a]['mean']:.3e} n={len(w['arms'][a]['draws'])}" for a in w["arms"] if a != "trained")
+                             + "; " + ", ".join(f"{k} {f(v)} { {True: 'apart', False: 'overlap', None: 'no verdict'}[v['apart']]}" for k, v in w["pairs"].items()))
+    for n, x in s.get("over_the_earlier_run", {}).items():
+        lines.append(f"{n} over the earlier run: " + ", ".join(f"{t} {v:.6f}" for t, v in x.items()))
     return "\n".join(lines)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="ledger 0050's read-out, recomputed from the readers' records")
     ap.add_argument("--results", default=None, help="default: the configuration's results_dir")
+    ap.add_argument("--earlier", default=None, help="the results of a run that ended early, to set beside")
     a = ap.parse_args(argv)
     cfg = load_config(REPO_ROOT / CONFIG)
     results = Path(a.results) if a.results else REPO_ROOT / cfg["results_dir"]
     try:
         s = summarize(cfg, results)
+        if a.earlier:
+            s["over_the_earlier_run"] = beside(cfg, results, Path(a.earlier))
     except (ValueError, KeyError, FileNotFoundError) as e:
         print(str(e) if isinstance(e, ValueError) else f"summarize_weight_controls REFUSED: {e!r}", file=sys.stderr)
         return 2

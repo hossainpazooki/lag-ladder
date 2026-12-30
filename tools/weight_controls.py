@@ -1,4 +1,4 @@
-"""Controls on the own run's weight change, read on caches that stay in float32 (ledger 0050).
+"""Controls on the own run's weight change, read on caches that stay in float32 (ledger 0050, amended by 0051).
 
 Run with the instrument's interpreter (torch, transformers, safetensors, numpy); imports nothing from the instrument and
 nothing from lag_ladder. The scorer beside this file, `score_continuation.py`, supplies the forward.
@@ -143,7 +143,7 @@ def spectrum_of(d):
     x = tall(d)
     e, q = torch.linalg.eigh(gram(x))
     s = e.clamp_min(0).sqrt().flip(0)
-    v = q[:, -1]
+    v = q[:, -1].clone()             # a view would keep all of q, for every matrix of a step
     u = times(x, v)
     return s, v, u / u.norm().clamp_min(1e-300)
 
@@ -246,6 +246,12 @@ def whole_scale(base, draw, rel_norm):
     return rel_norm * (theta2 ** 0.5) / (noise2 ** 0.5)
 
 
+def size_limit(arm, kind):
+    """The limit on a tensor's size. 0051: `equal` rounds a matrix one way, and noise cannot always be placed at a small vector's size."""
+    return {("equal", "matrix"): "equal_matrix_size", ("gauss", "vector"): "drawn_vector_size",
+            ("rotation", "vector"): "drawn_vector_size"}.get((arm, kind), f"{kind}_size")
+
+
 def install(model, k, y):
     """Put y into the model and read it back: what is scored is what was checked."""
     p = dict(model.named_parameters())[k]
@@ -293,7 +299,8 @@ def make(arm, step, draw, base, trained, model, cfg, spectra):
                 s = spectra[(step, k)]
             y, got = place(w, raw_change(arm, d, gen, s), size, rescale=d.ndim == 1 and arm != "signs")
             kind = "matrix" if d.ndim == 2 else "vector"
-            hold(kind, abs(norm(got) / size - 1) if size > 0 else float(norm(got) > 0), f"{kind}_size", "misses its size by")
+            hold(kind, abs(norm(got) / size - 1) if size > 0 else float(norm(got) > 0),
+                 size_limit(arm, kind), "misses its size by")
             if s is not None and size > 0:
                 if arm == "rotation":
                     hold("spectrum", float((singular_values(got) - s[0]).abs().max() / s[0].max()), "spectrum", "misses its spectrum by")
@@ -477,8 +484,9 @@ def step_0(cfg, bench, us, base):
 
 
 def run(cfg, checkpoints, tokens_dir, out, model, device, smoke=False, log=print):
-    """Step 0's floor, then every reader of the plan. `model` is built from step 0's config. A smoke stops after the trained
-    readers, and makes one reader of 0042's for its digest without reading it."""
+    """Step 0's floor, then every reader of the plan. `model` is built from step 0's config. A smoke reads the
+    trained readers, and makes the first draw of every other arm at the first and the last kept step without reading it, so that a
+    limit or a digest that cannot hold stops it and not the run."""
     out, us = Path(out), units(cfg, tokens_dir)
     limits = cfg["limits"]
     base = Weights(Path(checkpoints) / "step_0")
@@ -503,7 +511,10 @@ def run(cfg, checkpoints, tokens_dir, out, model, device, smoke=False, log=print
     if high:
         raise _refuse(f"step 0's float32 floor is over {limits['floor_max']:.0e} on {', '.join(high)}")
     trained, spectra = {}, {}
+    ends = {f(int(g) for g in cfg["draws"]["trained"]) for f in (min, max)}
     for name, arm, step, draw in readers(cfg):
+        if smoke and arm != "trained" and (draw or step not in ends):
+            continue
         rec = out / "readers" / f"{name}.json"
         if rec.exists():
             old = json.loads(rec.read_text(encoding="utf-8"))
@@ -516,8 +527,8 @@ def run(cfg, checkpoints, tokens_dir, out, model, device, smoke=False, log=print
         with torch.no_grad():
             made = make(arm, step, draw, base, trained[step], model, cfg, spectra)
         if smoke and arm != "trained":
-            log(f"{name}: made and not read; its weights are {made['weights_sha256'][:12]}, as recorded")
-            break
+            log(f"{name}: made and not read; its weights are {made['weights_sha256'][:12]}{', as recorded' if arm == 'whole' else ''}")
+            continue
         rows = score(bench, us, stale, arm)
         if arm == "trained":
             judge_trained(rows, step, limits)
@@ -530,7 +541,7 @@ def main(argv=None):
     ap.add_argument("command", choices=("plan", "check", "run"))
     ap.add_argument("--checkpoints")
     ap.add_argument("--tokens")
-    ap.add_argument("--smoke", action="store_true", help="stop after the trained readers and one digest of 0042's noise")
+    ap.add_argument("--smoke", action="store_true", help="read the trained readers and only make one of every other arm at the first and last step")
     a = ap.parse_args(argv)
     cfg = load_config()
     if a.command == "plan":

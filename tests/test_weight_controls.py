@@ -1,4 +1,4 @@
-"""tools/weight_controls.py (ledger 0050) on a two-layer model and made-up checkpoints: what each arm keeps, the digests, the
+"""tools/weight_controls.py (ledger 0050, 0051) on a two-layer model and made-up checkpoints: what each arm keeps, the digests, the
 halts, and one whole run. These need torch, transformers and safetensors, and are skipped without them."""
 import copy
 import importlib.util
@@ -57,6 +57,7 @@ def test_a_matrix_turned_on_one_side_only_is_seen(wc, shape):
     d = 5 * torch.outer(torch.randn(m, generator=_gen(1)), torch.randn(n, generator=_gen(2))) / math.sqrt(m) + 0.01 * torch.randn(shape, generator=_gen(3))
     spec = wc.spectrum_of(d)
     assert torch.allclose(spec[0], wc.singular_values(d), atol=1e-6 * float(spec[0][0]))
+    assert all(x.untyped_storage().nbytes() == 8 * x.numel() for x in spec)          # nothing larger is kept alive
     left, right = wc.haar(m, _gen(4)).float() @ d, d @ wc.haar(n, _gen(5)).float()
     for one_side in (left, right):
         assert wc.lean(one_side, spec) == pytest.approx(1, abs=0.05) and abs(wc.dot(one_side, d)) / wc.dot(d, d) < 0.3
@@ -107,6 +108,28 @@ def test_a_vector_is_rescaled_after_rounding(wc):
     assert torch.equal(y - w, got)
 
 
+def test_one_change_for_every_weight_rounds_one_way(wc):
+    """Why `equal` has a size limit of its own (0051): near one weight size every weight rounds the change alike."""
+    import torch
+    w = torch.rand(300, 200, generator=_gen(1)) + 1                       # float32 lies 1.2e-7 apart here
+    d = torch.randn(300, 200, generator=_gen(2)) * 1e-6
+    size = wc.norm(d)
+    miss = {arm: abs(wc.norm(wc.place(w, wc.raw_change(arm, d, _gen(3)), size, False)[1]) / size - 1) for arm in ("equal", "signs", "gauss")}
+    assert miss["equal"] > 10 * max(miss["signs"], miss["gauss"])
+
+
+def test_noise_cannot_always_be_placed_at_a_small_vectors_size(wc):
+    """Why `gauss` and `rotation` have a limit of their own on a vector (0051): one weight's float32 step is over the vector's change."""
+    import torch
+    w, d = torch.full((256,), 8.0), torch.full((256,), 5e-7)             # float32 lies 9.5e-7 apart at 8
+    w[128:] = 16.0
+    size = wc.norm(d)
+    miss = [abs(wc.norm(wc.place(w, wc.raw_change("gauss", d, _gen(i), None), size, True)[1]) / size - 1) for i in range(400)]
+    assert 3e-2 < max(miss) < 2e-1 and 0 < sum(m > 3e-2 for m in miss) < 200
+    assert [wc.size_limit(a, k) for a, k in (("equal", "matrix"), ("equal", "vector"), ("signs", "vector"), ("gauss", "matrix"), ("gauss", "vector"),
+                                             ("rotation", "vector"))] == ["equal_matrix_size", "vector_size", "vector_size", "matrix_size", "drawn_vector_size", "drawn_vector_size"]
+
+
 def test_kl_is_fresh_over_stale(wc):
     import torch
     p, q = torch.tensor([[0.9, 0.1]]).log(), torch.tensor([[0.5, 0.5]]).log()
@@ -152,10 +175,10 @@ def small(wc, tmp_path_factory):
     ts = {g: wc.Weights(d / "ck" / f"step_{g}") for g in (0, 4)}
     xs = [(ts[4].get(k) - ts[0].get(k)).double() for k in ts[0].names]
     cosine = sum(float(x.norm()) * float(x.abs().sum()) / math.sqrt(x.numel()) for x in xs) / sum(float(x.norm()) ** 2 for x in xs)
-    cfg = {"registered_by": "0050", "matrices": sum(x.ndim == 2 for x in xs), "results_dir": "unused", "seed_key": "test", "weights_sha256": digests, "rel_norm": dist, "noise_sha256": {},
+    cfg = {"registered_by": "0051", "matrices": sum(x.ndim == 2 for x in xs), "results_dir": "unused", "seed_key": "test", "weights_sha256": digests, "rel_norm": dist, "noise_sha256": {},
            "draws": {"trained": {"1": 1, "4": 1}, "whole": {"4": 1}, "equal": {"4": 1}, "gauss": {"4": 2}, "signs": {"4": 2},
                      "rotation": {"4": 2}},
-           "limits": {"matrix_size": 1e-3, "vector_size": 3e-2, "whole_size": 1e-3, "spectrum": 1e-3, "cosine_max": 0.5,
+           "limits": {"matrix_size": 1e-3, "equal_matrix_size": 1e-3, "vector_size": 3e-2, "drawn_vector_size": 2e-1, "whole_size": 1e-3, "spectrum": 1e-3, "cosine_max": 0.5,
                       "matrix_cosine_max": 0.5, "vector_cosine_max": 0.9, "lean_max": 9.0, "single_size": 1e-3,
                       "equal_cosine": {"4": cosine}, "equal_cosine_off": 1e-3, "floor_max": 1.0, "jitter": 1e-3, "path_rel": 1e-2, "scrambled_min": 0.0, "floor_factor": 2.0, "path": {}},
            "texts": [{"name": "rollout", "tokens": "r.npy", "spans": "r.json", "rows": [0, 3]},
@@ -297,13 +320,23 @@ def test_a_second_run_makes_nothing_again(wc, ran):
     assert sum("on record" in x for x in said) == 10 and not any("made" in x for x in said)
 
 
-def test_a_smoke_reads_the_trained_readers_only(wc, ran, tmp_path):
+def test_a_smoke_reads_the_trained_readers_and_makes_one_of_every_other_arm(wc, ran, tmp_path):
     import torch
     d, cfg, new, _ = ran
-    said = []
-    wc.run(cfg, d / "ck", d / "tok", tmp_path, new(), torch.device("cpu"), smoke=True, log=said.append)
-    assert sorted(p.stem for p in (tmp_path / "readers").iterdir()) == ["trained-1", "trained-4"]
-    assert "made and not read" in said[-1]
+    cfg, said = copy.deepcopy(cfg), []
+    cfg["draws"]["gauss"] = {"1": 2, "4": 2}
+    wc.run(cfg, d / "ck", d / "tok", tmp_path / "a", new(), torch.device("cpu"), smoke=True, log=said.append)
+    assert sorted(p.stem for p in (tmp_path / "a" / "readers").iterdir()) == ["trained-1", "trained-4"]
+    made = [x for x in said if "made and not read" in x]
+    assert [x.split(":")[0] for x in made] == ["whole-4-0", "equal-4", "gauss-1-0", "gauss-4-0", "signs-4-0", "rotation-4-0"] and made[-1] == said[-1]
+    assert [x.endswith(", as recorded") for x in made] == [True] + 5 * [False]
+    full = json.loads((d / "out" / "readers" / "rotation-4-0.json").read_text(encoding="utf-8"))["made"]["weights_sha256"]
+    assert full[:12] in made[-1]                                       # what the run reads later
+    for g in ("8", "16"):                                              # only the first and the last kept step
+        cfg["draws"]["whole"][g] = 1
+    cfg["limits"]["lean_max"] = 0.0
+    with pytest.raises(wc.Refusal, match="gauss step 1 draw 0"):       # a limit that cannot hold stops the smoke
+        wc.run(cfg, d / "ck", d / "tok", tmp_path / "b", new(), torch.device("cpu"), smoke=True, log=lambda _: None)
 
 
 @pytest.mark.parametrize("where, key, value, match", [
@@ -311,7 +344,9 @@ def test_a_smoke_reads_the_trained_readers_only(wc, ran, tmp_path):
     ("limits", "spectrum", 0.0, "spectrum"),
     ("limits", "lean_max", 0.0, "strongest"), ("limits", "matrix_cosine_max", 0.0, "cosine with"),
     ("limits", "vector_cosine_max", 0.0, "cosine with"), ("limits", "single_size", -1.0, "single weights"), ("limits", "floor_max", -1.0, "floor"),
-    ("limits", "equal_cosine", {"4": 0.1}, "equal step 4"), ("limits", "matrix_size", float("nan"), "size"), ("limits", "matrix_size", 0.0, "size"), ("limits", "scrambled_min", 1e9, "scrambled"),
+    ("limits", "equal_cosine", {"4": 0.1}, "equal step 4"), ("limits", "equal_matrix_size", float("nan"), "equal step 4 .*size"), ("limits", "equal_matrix_size", 0.0, "equal step 4 .*size"),
+    ("limits", "matrix_size", 0.0, "gauss step 4 .*size"), ("limits", "vector_size", 0.0, "equal step 4 .*size"),
+    ("limits", "drawn_vector_size", 0.0, "gauss step 4 .*size"), ("limits", "scrambled_min", 1e9, "scrambled"),
     ("limits", "path", {"1": 1.0, "4": 1.0}, "0044")])
 def test_a_reader_outside_a_limit_stops_the_run(wc, ran, tmp_path, where, key, value, match):
     import torch

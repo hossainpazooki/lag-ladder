@@ -123,8 +123,8 @@ nothing that is on the record.
 .venv/Scripts/python.exe -m lag_ladder.task plan|check|run|probe [--config config/ownrun_task.toml]   # statistic (C), §15; probe: --out OUTSIDE results/, --n 64 [--max-new N overrides the config's cap]; run: [--readers a,b] runs the equivalence then only those readers, in the config's order (run order, not a statistic; `run.json` and the summary record `readers_run`)
 .venv/Scripts/python.exe -m lag_ladder.summarize_task [--config config/ownrun_task.toml]
 .venv/Scripts/python.exe -m lag_ladder.summarize_noise_cut   # 0042: the read-out over the five summaries it recomputes
-python tools/weight_controls.py plan | check|run --checkpoints DIR --tokens DIR [--smoke]   # 0050, on the run machine with the instrument's interpreter
-.venv/Scripts/python.exe -m lag_ladder.summarize_weight_controls [--results DIR]   # 0050: the read-out from the readers' records
+python tools/weight_controls.py plan | check|run --checkpoints DIR --tokens DIR [--smoke]   # 0050, 0051, on the run machine with the instrument's interpreter
+.venv/Scripts/python.exe -m lag_ladder.summarize_weight_controls [--results DIR] [--earlier DIR]   # 0050, 0051: the read-out from the readers' records
 python tools/kimi_sitting.py check [--pod --base D --instruct D --instruct-owncode D] | plan | run --session smoke|1|2 --blocks B,.. --out DIR --october-tokens F --base D --instruct D --instruct-owncode D [--rerun-all] | stop --out DIR --cause time|failure --detail T   # 0046, on the pod with its interpreter
 .venv/Scripts/python.exe -m lag_ladder.summarize_kimi complete [--results DIR]   # 0046 stage 1, blind: the completion record and its sha256
 .venv/Scripts/python.exe -m lag_ladder.summarize_kimi results --completion F --completion-sha256 HEX --tokenizer-dir D [--results DIR]   # stage 2
@@ -156,8 +156,9 @@ equivalence, the floor or the identity) · `summarize_task` (recomputes Δ accur
 fire; reads the sealed clauses out) · `summarize_noise_cut` (0042, nothing sealed: from the five summaries, per lag
 the trained and noise medians on each text, the three factors of their ratio, floor bounds, the seed spread, the prefix
 cut over 768, the replicate beside 0018) · `summarize_weight_controls` (0050, nothing sealed: from the readers' per-token
-records, each arm's draws, the ratios with their floor bounds, which arms are apart, the trained readings on both paths)
-· `summarize_kimi` (0046: the Kimi Linear sitting's read-out; `complete` reads the
+records, each arm's draws, the ratios with their floor bounds, which arms are apart, the trained readings on both paths;
+0051: how far each arm misses its sizes, all of it again without readers that have a vector far off, and `--earlier`, the
+readers of a halted run beside these) · `summarize_kimi` (0046: the Kimi Linear sitting's read-out; `complete` reads the
 records only for presence, checksums, alignment, finiteness and restore equality and writes the completion record that
 fixes the primary sample; `results` refuses unless that record and its sha256 still hold, then reads the sign tests, the
 secondary log-ratio and the descriptives, top tokens decoded from the pinned tokenizer files). `tools/` — `perturb_checkpoint.py`,
@@ -190,13 +191,14 @@ noise reader of `config/ownrun_noise.toml` with `perturb_checkpoint.py`, measure
 it off its norm and dumps both pairs from it; run on the run machine). `cut_spans.py` (0042: the held-out spans file of
 a prefix cut, written from 0017's rollout spans file at its pin). `weight_controls.py` (0050: makes each reader of
 `config/ownrun_weight_controls.toml` in memory from the kept steps, checks it against its limits and digests, and scores it on
-float32 caches with `score_continuation.py`'s functions; resumes).
+float32 caches with `score_continuation.py`'s functions; resumes; 0051: its smoke makes one of every arm at the first and the
+last step).
 `config/` — `seal.toml`, `pilot.toml`, `distance.toml`, `reader.toml`, `ownrun.toml` (0017, as run), `ownrun_controls.toml` (0020; `per_pair` controls), `ownrun_far.toml` (0022; `far_pair` + `far_min`), `ownrun_task.toml` (0025; §15, the (C) arms and controls), `ownrun_seed2.toml` (0028; §14.3, the second trainer seed: `per_pair`, `far_pair`, `evaluable_under_far`), `ownrun_agentic.toml` (0030, read by 0036; the fourth text `agentic` on the seed-1 readers: six per-rung rungs on the pair `qwen2.5-1.5b-mlperf`, every row held out, the token file linear-ceiling's `data/e8m` draw id for id), `ownrun_smollm3.toml` (0034; §14.5 on the third family, `upstream_sha` de6ce9e, pair `smollm3-3b-base` + rollout pair `smollm3-3b-base-ownrun-rollout`, labels `ownrun-smollm3-*`), `ownrun_instruct.toml` (0035; (B) on Qwen2.5-1.5B-Instruct@989aa79, chat prompts, pair `qwen2.5-1.5b-to-instruct` with the Instruct side dumped as `target`, rollout pair `qwen2.5-1.5b-instruct-ownrun-rollout`, labels `ownrun-instruct-*`), `ownrun_instruct_task.toml` (0035; (C) on that run: cap 768, n 1,319, `equivalence_expect_b1` a pointer at the run's own (B) summary, seal `ownrun-instruct-task` with clauses (v) and (vi) on accuracy), `ownrun_llama.toml` (0031; §14.5: 0028's layout on the pair `llama3.2-3b-to-llama3.1-8b` plus the rollout pair `llama3.2-3b-ownrun-rollout`, hashes pinned; a `[trainer]` table the pod script and the entry read — `prompt_format = "plain"`, the model revision, the pins), and the five 0042 registers, nothing sealed: `ownrun_replicate.toml` (0017's twelve
 rungs again, in that sitting), `ownrun_noise.toml` (ten noise readers `local:noise-ownrun-lag<g>-s<s>` on both pairs)
 and `ownrun_cut_prompt.toml`, `ownrun_cut_192.toml`, `ownrun_cut_384.toml` (the held-out pair with a cut spans file), and `kimi_passages.json` (0045: the Kimi Linear
 sitting's frozen passage list, not a run configuration), and `kimi_sitting.toml` (0046: that sitting's pins: page, list
 and plan by sha256, revisions and hashes, stack and card, layers, geometry, October's rows), and
-`ownrun_weight_controls.toml` (0050: 66 readers by arm, step and draw, digests, limits, texts).
+`ownrun_weight_controls.toml` (0050, amended by 0051: 66 readers by arm, step and draw, digests, limits, texts).
 `ledger/` — `ledger.md`, `predictions/`. `results/fstar/` and
 `mappers/` — seal artifact roots, gitignored past their placeholders. `docs/` — the design doc; `docs/2026-12-15-kimi-registration.md`, the Kimi Linear sitting's registration page
 (0045); `docs/2026-12-29-weight-change-by-tensor-step-<g>.csv`, the own run's change by tensor at steps 1 and 32 (0048); `docs/provenance/` — verbatim outside records with their hashes (the Instruct Step-1 baseline probe of 2026-10-21, run by a co-author; not evidence, the readings it informed are 0035's rulings).

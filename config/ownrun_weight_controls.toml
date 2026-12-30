@@ -1,8 +1,8 @@
 # Controls on the own run's weight change, read on float32 caches (tools/weight_controls.py, lag_ladder.summarize_weight_controls).
-# Entry 0050 registers it: nothing sealed. The checkpoints' digests and distances are those 0042's seal carries
+# Entry 0050 registers it and 0051 amends it (three limits, what a smoke makes): nothing sealed. The checkpoints' digests and distances are those 0042's seal carries
 # (ledger/predictions/ownrun-noise-cut.json); the noise digests are those of 0042's ten readers, from their records.
 [weight_controls]
-registered_by = "0050"
+registered_by = "0051"
 results_dir = "results/ownrun_weight_controls"
 # a drawn reader's seed is the first 8 bytes of sha256("<key>/<arm>/<step>/<draw>"), halved; `whole` keeps 0042's 0, 1, 2
 seed_key = "0050"
@@ -53,7 +53,9 @@ rotation = { "1" = 8, "32" = 8 }
 # largest error of a singular value over the greatest one.
 [weight_controls.limits]
 matrix_size = 1e-4
+equal_matrix_size = 1e-3       # `equal` alone (0051): one change for every weight, so its rounding does not average out
 vector_size = 3e-2
+drawn_vector_size = 2e-1       # `gauss` and `rotation` (0051): some vectors changed by less than float32 can place noise at
 whole_size = 1e-4
 spectrum = 1e-4
 cosine_max = 1e-2              # of the whole of any control but `equal` with the trained change
@@ -61,7 +63,7 @@ matrix_cosine_max = 5e-2       # the same, matrix by matrix
 vector_cosine_max = 0.5        # and vector by vector
 lean_max = 0.25                # rotation, signs and gauss: on the change's strongest direction, either side, over its own share
 single_size = 1e-3             # signs: what rounding takes from the sizes of a matrix's single weights (a vector's: vector_size)
-equal_cosine_off = 1e-3        # `equal` against its cosine with the trained change, computed before the tool was written
+equal_cosine_off = 1e-3        # `equal` against its cosine with the trained change, computed from the stored weights with one c per tensor (0051)
 floor_max = 1e-10              # step 0's float32 floor on either text; above it the run stops
 jitter = 1e-3                  # the noise that reads the floor, as a share of the distance of g = 1
 path_rel = 1e-2                # the trained readers on float16 caches against 0044's medians on the rollout text
@@ -69,8 +71,8 @@ scrambled_min = 1e-1
 floor_factor = 2.0             # 0012: a median within this many times its floor is at the floor
 
 [weight_controls.limits.equal_cosine]
-"1" = 0.9832
-"32" = 0.8210
+"1" = 0.9916
+"32" = 0.8251
 
 [weight_controls.limits.path]
 "1" = 0.004679167565800127

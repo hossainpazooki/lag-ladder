@@ -2752,3 +2752,92 @@ corpus text differ in task, format and origin (0042).
 
 **Consequences in this commit set.** The tool, the summarizer, the configuration and two test files; in `AGENTS.md` the
 second exception to the upstream-gate rule, the commands and the layout; a clause each in `README.md` and `CLAUDE.md`.
+
+### 0051 — 2026-12-30 — Amendment: three limits that 0050 sets on its made readers, one of which halted the run; the run starts again from its first reader; nothing sealed
+
+prior-entries-sha256: b3369d64ac4de3897fd89be731fdcbef10c91a067a85906421b6b593b0c36f61
+
+**Amends 0050.** `config/ownrun_weight_controls.toml` is now `registered_by = "0051"`. The 66 readers, their seeds
+(`seed_key` stays `"0050"`), the texts, the statistic, the floors, the rules of the read-out, the expectations and every limit
+not changed here stand as 0050 has them. 0050 itself is not edited.
+
+**What happened.** The run under 0050 was started on 2026-12-30 on one A40. Its smoke held. It read the six trained readers
+and the ten `whole` ones and halted at the next, `equal` at g = 1, before scoring it: the embedding was off its size by
+1.78e-4, over the limit of 1e-4. No reader of `equal`, `gauss`, `signs` or `rotation` has been read, so none of the faults
+below touched a reading, and no reading of a `whole` reader had been looked at when this entry was written. After the halt
+every arm was made from the stored weights and held to every limit, which 0050 had not done; that found the second fault and
+the third.
+
+**First: a matrix's size under `equal`.** `equal` moves every changed weight of a tensor by one amount, 7.1e-7 to 1.0e-6 at
+g = 1. Weights of about one size then round to float32 the same way, and the error does not average out as it does over
+changes of many sizes. 0050 set 1e-4 from trial draws of the other three arms and did not try `equal`, which misses by up to
+6.1e-4 at g = 1, with 134 of the 197 matrices over 1e-4, and by up to 1.2e-4 at g = 32, with 4 over. The limit for `equal`
+alone is now 1e-3 (`equal_matrix_size`). A miss m moves a reading that is quadratic in that matrix's change by 2m.
+
+**Second: the cosine of `equal` with D.** The cosines that 0050 gives belong to one c for all weights; the arm has one c per
+tensor. `equal` would have halted here too, 8.4e-3 and 4.1e-3 off with 1e-3 allowed. It is now held to 0.9916 and 0.8251.
+
+| c · sign(D) against D, by its cosine | g = 1 | g = 32 |
+|---|---|---|
+| one c for all weights, as 0050 states it | 0.983 | 0.821 |
+| one c per tensor, as the arm is built | **0.9916** | **0.8251** |
+| the same, over the 196 attention and MLP matrices | 0.9993 | 0.8251 |
+| the same, in the embedding alone | 0.907 | 0.824 |
+
+0.983 and 0.821 stand in 0050 in three places, and the second row takes their place in each: in "Known before", of
+c · sign(D) without saying which c; in "Halts", as what `equal` is held to; and in "Not separated", under the sentence that at
+g = 1 `signs` is nearly noise of one size. That sentence holds more closely than stated in the 196 matrices, and less closely
+in the embedding, which has 8.3% of the squared size of the whole change. What is said there of g = 32 stands.
+
+**Third: a vector's size under `gauss` and `rotation`.** In a few bias vectors float32 is coarser than the change: in the key
+bias of layer 0 one step at the largest weight is 2.25 times the size of the vector's whole change at g = 1. Noise cannot
+always be placed there at the right size. By 200,000 trial draws of each vector that comes near the limit, a reader has 0.046
+vectors over 0050's 3e-2 at g = 1 and 0.015 at g = 32, which over the 32 readers of these two arms is a chance of about 0.6
+that the run halts. The tool rescales a vector up to five times; a search over 181 scales where that misses would bring the
+chance to about 2 in 100, not to nothing. This entry widens the limit and does not change how noise is placed: for these two
+arms alone the limit is now 0.2 (`drawn_vector_size`). The 141 vectors have 1e-4 of the squared size of D. Which share of a
+reading they carry is not measured, and a bias can move the predictions by more than its size suggests. So the read-out names
+every reader with a vector more than 3e-2 off, about one of which is expected, and gives the arms, the ratios and the
+comparisons a second time without such readers.
+
+**Every limit, and the worst value found.** From the stored weights without a model; the last four from the halted run.
+
+| limit | held to it | value | worst found |
+|---|---|---|---|
+| size of a matrix | `gauss`, `signs`, `rotation` | 1e-4 | 5.3e-6 (0050) |
+| size of a matrix | `equal` | **1e-3**, was 1e-4 | 6.1e-4 |
+| size of a vector | `equal`, `signs` | 3e-2 | 1.2e-2 |
+| size of a vector | `gauss`, `rotation` | **0.2**, was 3e-2 | 0.156 in 2.0 million draws |
+| size of the whole change | every control | 1e-4 | 5.3e-5, `equal` |
+| singular values | `rotation` | 1e-4 | 1.7e-5 |
+| share on D's strongest direction | `gauss`, `signs`, `rotation` | 0.25 | 0.077 (0050) |
+| cosine with D, the whole | all controls but `equal` | 1e-2 | 4.7e-5 |
+| cosine with D, a matrix | all controls but `equal` | 5e-2 | 7.1e-3 |
+| cosine with D, a vector | all controls but `equal` | 0.5 | over it in 1.4e-5 of the readers drawn for `signs` at g = 32 |
+| cosine with D | `equal` | **0.9916, 0.8251**, within 1e-3 | 3e-5 off |
+| size of single weights, a matrix | `signs` | 1e-3 | 1.3e-4 with every sign turned |
+| size of single weights, a vector | `signs` | 3e-2 | 2.5e-2 with every sign turned |
+| step 0's float32 floor | the run | 1e-10 | 2.4e-11 |
+| float16 path against 0044 | `trained` | 1% | 0.011% |
+| identity | `trained` | 0 | 0 |
+| scrambled, at least | `trained` | 0.1 | 0.115 |
+
+Two of these can still halt the run by the draw alone, over its 48 drawn readers: a vector's size under noise, not seen once in
+200,000 draws of each of the ten vectors where it is possible, and a vector's cosine under `signs`. Together the chance is
+about 1e-4 by the draws, and under 6e-3 with each part at its bound.
+
+**The smoke** reads the six trained readers and then makes, without reading it, the first draw of every other arm at g = 1 and
+at g = 32, so that a limit or a digest that cannot hold stops the smoke and not the run.
+
+**The run starts again.** All 66 readers are read, from the first, in one sitting on one A40. The halted run is not resumed
+and enters no arm. Its 16 records are kept off-repository under hashes as a second reading of the same weights; the outcome
+sets them beside the new ones, reader by reader, as the ratio of the two values (`summarize_weight_controls --earlier`),
+which says how far two runs differ.
+
+**What this does NOT touch.** No `verdict:` line, no sealed clause, no limit other than the three above.
+0050 states no expectation for `equal`, and none is added. The trials are off-repository checks, not readings of this ledger.
+
+**Consequences in this commit set.** `config/ownrun_weight_controls.toml` (`registered_by`, the three limits);
+`tools/weight_controls.py` (the limits, the smoke, and one vector copied so that the matrix it came from is freed);
+`src/lag_ladder/summarize_weight_controls.py` (the limits, the misses of size, the second read-out without far vectors,
+`--earlier`); their two test files; a clause each in `AGENTS.md`, `README.md` and `CLAUDE.md`.

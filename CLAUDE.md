@@ -48,7 +48,8 @@ run's weight change by tensor at steps 1 and 32, nothing sealed: per weight, no 
 times the expected size of 0042's noise, and entry 0049 the read-out, on the record 0027 read, of the share of FRESH
 completions that reached the 256-token cap, which 0025 names and 0027 does not state, for which `summarize_task` gains
 a key, and entry 0050 the registration and build, nothing sealed, of controls on the own run's weight change (random
-signs, a random rotation, noise matched by tensor, 0042's noise again) read on float32 caches.
+signs, a random rotation, noise matched by tensor, 0042's noise again) read on float32 caches, and entry 0051 the
+amendment of three limits on those controls, one of which halted that run.
 
 The rules, the checks, the commands and the layout are in `AGENTS.md`, which this file imports above. This
 file keeps the entry list above, the State paragraph below, and between them the git rules for a Claude Code
@@ -178,4 +179,5 @@ in the embedding; the two tables are in `docs/`. No noise matched by tensor was 
 rates** on 0027's record (no model run, nothing sealed): 0.701, 0.782, 0.917, 0.908, 0.958 and 0.767 at g = 1 … 32. STALE's,
 which 0027 states, are higher at g = 1, 2 and 32 and lower at g = 4, 8 and 16. **0050 registers 66 readers** on the own run
 to put sizes where 0044 has bounds and to set the trained change beside random signs, a rotation and noise matched by
-tensor; they have not run.
+tensor. A first run halted on a limit that one arm, equal changes, cannot hold, before any new control was read; 0051 amends
+it and two more limits, and the run starts again from its first reader. No reading is in this ledger yet.
