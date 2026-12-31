@@ -49,7 +49,9 @@ times the expected size of 0042's noise, and entry 0049 the read-out, on the rec
 completions that reached the 256-token cap, which 0025 names and 0027 does not state, for which `summarize_task` gains
 a key, and entry 0050 the registration and build, nothing sealed, of controls on the own run's weight change (random
 signs, a random rotation, noise matched by tensor, 0042's noise again) read on float32 caches, and entry 0051 the
-amendment of three limits on those controls, one of which halted that run.
+amendment of three limits on those controls, one of which halted that run, and entry 0052 their outcome, nothing sealed:
+random signs, a random rotation and noise matched by tensor read within 1.42 times of each other, 4.4e5 to 7.0e5 times
+below the trained change on the rollout text and 89 to 174 times below it on corpus.
 
 The rules, the checks, the commands and the layout are in `AGENTS.md`, which this file imports above. This
 file keeps the entry list above, the State paragraph below, and between them the git rules for a Claude Code
@@ -180,4 +182,7 @@ rates** on 0027's record (no model run, nothing sealed): 0.701, 0.782, 0.917, 0.
 which 0027 states, are higher at g = 1, 2 and 32 and lower at g = 4, 8 and 16. **0050 registers 66 readers** on the own run
 to put sizes where 0044 has bounds and to set the trained change beside random signs, a rotation and noise matched by
 tensor. A first run halted on a limit that one arm, equal changes, cannot hold, before any new control was read; 0051 amends
-it and two more limits, and the run starts again from its first reader. No reading is in this ledger yet.
+it and two more limits. **0052 is the outcome**: one A40 sitting, no halt, all 66 readers. Every expectation of 0050 held;
+equal changes with the trained signs keep 0.835 of the reading on rollout and 0.654 on corpus at g = 32; no median is at
+its float32 floor, so 0044's bounds have sizes now (trained over 0042's noise 5.99e5 to 7.86e5 on rollout, 98.7 to 193 on
+corpus). The records stay off-repository under the hashes 0052 states.

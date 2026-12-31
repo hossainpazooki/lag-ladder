@@ -2841,3 +2841,91 @@ which says how far two runs differ.
 `tools/weight_controls.py` (the limits, the smoke, and one vector copied so that the matrix it came from is freed);
 `src/lag_ladder/summarize_weight_controls.py` (the limits, the misses of size, the second read-out without far vectors,
 `--earlier`); their two test files; a clause each in `AGENTS.md`, `README.md` and `CLAUDE.md`.
+
+### 0052 — 2026-12-31 — Outcome: the controls on the own run's weight change (0050, 0051), nothing sealed; random signs, a random rotation and noise matched by tensor read within 1.42 times of each other, 4.4e5 to 7.0e5 times below the trained change on the rollout text and 89 to 174 times below it on corpus
+
+prior-entries-sha256: e8ee3ae431a433a9fce60ae484be1b06c9ef3bf6599ca86fde46bbc6d709dbe6
+
+**Run.** One sitting on one NVIDIA A40, 2026-12-30 19:41Z to 2026-12-31 01:49Z, at this repository's `7a89392`, the commit
+of 0051, under 0044's torch 2.15.0+cu132 and transformers 5.24.0. Before it: suite 384 passed, 51 skipped, the 115 tests
+that make commits not run; the tool's own 40 tests passed with torch; fourteen `OK` lines from `seal verify`. The smoke
+read the floor and the six trained readers and made the first draw of every other arm at g = 1 and 32. The other 60 readers
+followed without a halt.
+
+**Controls.** Every limit of 0050, as 0051 amends them, held. Step 0's float32 floor is 2.4e-11 on rollout and 1.6e-11 on
+corpus (limit 1e-10). The trained readers' float16 readings on rollout are within 0.012% of 0044's, their identity is 0,
+and the least scrambled median is 0.115 (limit 0.1). The worst of the made readers, with its limit: a matrix off its size
+by 4.4e-6 (1e-4), under `equal` by 6.1e-4 (1e-3); the whole change by 5.3e-5 (1e-4); a singular value by 1.8e-5 of the
+greatest (1e-4); on D's strongest direction 0.094 of the share D has there (0.25); a cosine with D of 8.1e-5 as a whole,
+8.6e-3 in a matrix and 0.33 in a vector (1e-2, 5e-2, 0.5); single weights off their sizes by 9.7e-5 in a matrix and 0.025
+in a vector (1e-3, 3e-2). No median is at its floor, the largest floor being 0.012 of its reading, so no ratio below is a
+bound.
+
+Three readers have a vector more than 3e-2 off its size, within the 0.2 that 0051 allows these two arms, each time the key
+bias of layer 0 at g = 1: `gauss` draw 5 (0.031) and `rotation` draws 0 and 4 (0.037 and 0.038). 0051 expected about one;
+by its rates three or more come in about 8 of 100 runs. Without them no comparison comes out otherwise, and no ratio
+between drawn arms moves by more than 0.03.
+
+**Records.** `0050-results-final.tgz` `0b05f369727f` (66 reader records, the run's versions, the read-out) and
+`0050-aux-final.tgz` `805f1808c331` (the logs); digests equal at both ends. The summarizer, run again at home, gives the
+run machine's read-out exactly, and the figures below were computed a second time from the per-token records without it.
+The halted run's 16 records (0051), `0050-results-stop-9.tgz` `8f30062c0987`, equal this run's in every number, token by
+token: on two A40s with one torch build the reading did not vary. All off-repository.
+
+**Reading.** (B1) on float32 caches, nats per token. An arm of several draws gives their mean, with least and greatest.
+
+| | rollout, g = 1 | rollout, g = 32 | corpus, g = 1 | corpus, g = 32 |
+|---|---|---|---|---|
+| `trained` | 4.677e-3 | 8.910e-2 | 1.742e-7 | 6.696e-6 |
+| `equal` | 4.631e-3 | 7.438e-2 | 1.718e-7 | 4.376e-6 |
+| `signs` | 7.82e-9 (6.19 to 9.77) | 2.00e-7 (1.56 to 2.51) | 1.97e-9 (1.84 to 2.23) | 4.07e-8 (3.70 to 4.27) |
+| `rotation` | 7.17e-9 (5.73 to 8.47) | 1.63e-7 (1.12 to 2.49) | 1.93e-9 (1.68 to 2.13) | 3.85e-8 (3.32 to 4.32) |
+| `gauss` | 6.68e-9 (5.74 to 7.89) | 1.41e-7 (1.22 to 1.85) | 1.93e-9 (1.76 to 2.04) | 3.93e-8 (3.49 to 4.34) |
+| `whole` | 7.29e-9 (6.42 to 7.76) | 1.49e-7 (1.30 to 1.60) | 1.77e-9 (1.72 to 1.80) | 3.47e-8 (3.40 to 3.52) |
+| `trained` over `signs` | 5.98e5 | 4.44e5 | 88.6 | 165 |
+| `trained` over `rotation` | 6.52e5 | 5.46e5 | 90.1 | 174 |
+| `trained` over `gauss` | 7.00e5 | 6.31e5 | 90.2 | 170 |
+| `trained` over `whole` | 6.42e5 | 5.99e5 | 98.7 | 193 |
+| `equal` over `trained` | 0.990 | 0.835 | 0.986 | 0.654 |
+
+**Expected and found.** What 0050 expected of these arms holds throughout. The three drawn arms are within 1.42 times of
+each other (expected: 3). `trained` reads at least 4.4e5 times each of them on rollout (expected: over 1,000) and 89 to 174
+times on corpus (expected: 50 to 500). In none of the twelve comparisons do all draws of one arm lie apart from the
+other's, so no two arms are called different. The farthest is `signs` over `gauss` at g = 32 on rollout, 1.42: there
+`signs` reads higher in 62 of the 64 pairs of draws, where the rule asks for all 64, so a part of that size for where the
+large changes sit (0050) is not excluded. `rotation` over `gauss` is 0.98 to 1.16, so the spectrum is not seen to carry a
+part. A small part would not show: eight draws spread by up to 2.2 times.
+
+**`equal`.** 0050 states no expectation for it. An off-repository note written before the arm was read, not a registered
+prediction, put it near its squared cosine with D times the trained reading, 0.983 and 0.681, within 0.5 to 1.5 times of
+that; it is. At g = 1 it is nearly D itself (cosine 0.9916) and says little. At g = 32, where every weight keeps its sign
+and the sizes within a tensor are made one (cosine 0.8251), 0.835 of the reading stays on rollout and 0.654 on corpus; by
+sequence, 0.73 to 0.87 and 0.63 to 0.68.
+
+**0044's bounds, now sizes.** `trained` over `whole` at g = 1, 2, 4, 8, 16, 32 is 6.42e5, 7.19e5, 7.30e5, 7.86e5, 6.72e5
+and 5.99e5 on rollout, where 0044 has at least 1.16e5 to 6.14e5, and 98.7, 126, 160, 159, 169 and 193 on corpus, where it
+has at least 21 to 128. At steps 2 to 16 there is one draw. The factor of 0042's identity that 0044 leaves unread, noise on
+rollout over noise on corpus, is 4.13, 4.46, 4.49, 4.52, 4.53 and 4.29. These are on the means; 0042 and 0044 take seed 0
+alone, which at g = 1 and 32 gives 6.09e5 and 5.58e5 on rollout, 98.0 and 190 on corpus, and 4.32 and 4.54 for the factor.
+The trained change reads higher on rollout than on corpus by a factor of 1.33e4 to 2.69e4. 0042's noise gives a factor of
+4.1 to 4.5 of that; the rest, a factor of 3.1e3 to 6.5e3, comes with the trained change alone. 0050 registers these readers
+and not this split, which is descriptive. On the older path, float16 caches, the trained readings on corpus are 1.22 and
+1.09 times these at g = 1 and 2, and within 1.6% from g = 4; on rollout they are within 0.11% throughout.
+
+**Matching by tensor.** `gauss` over `whole` is 0.92 and 0.95 on rollout and 1.09 and 1.13 on corpus, at g = 1 and 32,
+given without a verdict (0050). What 0042's noise leaves unmatched in single tensors (0048) moves its reading little beside
+the ratios above.
+
+**What the reading says.** At a fixed size in every tensor, the trained change does not owe its reading to the sizes of its
+single weights, nor to its singular values: with either kept and the directions drawn at random it reads as Gaussian noise
+does, within 1.42 times, on both texts and at both steps. With the sign of every weight kept and the sizes levelled, most
+of the reading stays. What gives the reading is the direction of the change. One run, one model, one trainer seed.
+
+**Not ruled here.** Which directions carry it, and in which tensors. Steps 2 to 16, for any control but one draw of 0042's
+noise. Why the trained change gains so much more on rollout than on corpus, and what 0042 names as not separated between
+the two texts. Nothing here enters (B)'s statement of record.
+
+**What this does NOT touch.** No `verdict:` line, no sealed clause, no registered limit. No entry is amended.
+
+**Consequences in this commit set.** `README.md`, three clauses (the own run, the ledger, citing), and `CLAUDE.md`, two
+(the entry list and the State paragraph). The records are under the hashes above; nothing in `results/` is committed.

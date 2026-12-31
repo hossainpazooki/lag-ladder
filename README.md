@@ -95,8 +95,8 @@ Statistic (A) needs no generation. It is read from cache dumps alone by the pinn
   readers at steps 1, 2, 4, 8, 16 and 32 reading the step-0 cache. It ran again on a second trainer seed (0028,
   0029), on Llama-3.2-3B (0031, 0032) and SmolLM3-3B-Base (0034, 0037), and from an Instruct initialisation
   (0035, 0039); two descriptive runs on it, noise readers and a prefix cut, were registered by 0042 and read by 0044.
-  Controls on its weight change at a fixed size are registered by 0050 and amended by 0051 after a first run
-  halted on a limit; no reading of them is in the ledger yet.
+  Controls on its weight change at a fixed size, registered by 0050 and amended by 0051 after a first run halted
+  on a limit, are read by 0052: the change with random signs, or turned at random, reads as noise of its size does.
 
 ## Result and status
 
@@ -167,7 +167,7 @@ the sha256 of its page and of its frozen passage list (0045), the build of that 
 sitting's outcome, nothing sealed (0047), a read-out of the own run's weight change by tensor, nothing sealed (0048), and
 a read-out of the share of (C)'s FRESH completions that reached the token cap, nothing sealed (0049), and the registration
 and build of controls on the own run's weight change, nothing sealed (0050), and the
-amendment of three limits on them, one of which halted a first run (0051).
+amendment of three limits on them, one of which halted a first run (0051), and their outcome, nothing sealed (0052).
 Every number in it was recomputed from
 `results/` by a summarizer that refuses on any mismatch (0048's readings from its two tables in `docs/`, by a test), and the score records behind the outcomes are
 retained off-repository with the hashes the entries state.
@@ -179,7 +179,8 @@ name 0015 for the ladder's numbers and 0011 for the statistic. For the own run, 
 registration and 0021 and 0023 for the controls on rollout text; for the second seed and the two other families, 0029,
 0032 and 0037; for the Instruct initialisation, 0039 (registered by 0035); for the noise readers and the prefix cut,
 0044 (registered by 0042; descriptive, nothing sealed), read with 0048 for how the change is spread over tensors
-at steps 1 and 32.
+at steps 1 and 32; for the controls on the weight change, and for sizes where 0044 has bounds, 0052 (registered by
+0050, amended by 0051; descriptive, nothing sealed).
 
 ## How the record stays auditable
 
